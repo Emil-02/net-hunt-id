@@ -1,0 +1,36 @@
+from pathlib import Path
+
+from nh.cli import main
+
+
+def test_init_creates_engagement(tmp_path: Path):
+    assert main(["init", "lab-router-01", "--base", str(tmp_path / "eng")]) == 0
+    root = tmp_path / "eng" / "lab-router-01"
+    assert (root / "scope.md").is_file()
+    assert (root / "CLAUDE.md").is_file()
+    assert (root / "evidence" / ".gitignore").is_file()
+    assert "lab-router-01" in (root / "CLAUDE.md").read_text(encoding="utf-8")
+
+
+def test_init_rejects_path_traversal(tmp_path: Path):
+    assert main(["init", "../escaped", "--base", str(tmp_path / "eng")]) == 2
+    assert not (tmp_path / "escaped").exists()
+
+
+def test_scope_check_verdict(tmp_path: Path, capsys):
+    scope = tmp_path / "scope.md"
+    scope.write_text("## In scope\n- *.example.com\n\n## Out of scope\n- admin.example.com\n", encoding="utf-8")
+    assert main(["scope", "check", "api.example.com", str(scope)]) == 0
+    assert "IN-SCOPE" in capsys.readouterr().out
+    assert main(["scope", "check", "admin.example.com", str(scope)]) == 1
+    assert "OUT-OF-SCOPE" in capsys.readouterr().out
+
+
+def test_report_sanitizes_output(tmp_path: Path):
+    finding = tmp_path / "finding.md"
+    finding.write_text("Kontak admin@lab.internal, api_key=abcdefghijklmnopqrstu", encoding="utf-8")  # nh-allow-fake
+    out = tmp_path / "report.md"
+    assert main(["report", str(finding), "--output", str(out)]) == 0
+    content = out.read_text(encoding="utf-8")
+    assert "[email-redacted]" in content
+    assert "[REDACTED]" in content
