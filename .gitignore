@@ -1,0 +1,43 @@
+# Hasil kerja & data sensitif
+evidence/
+reports/
+findings/drafts/
+submissions.txt
+tokens/
+*.pcap
+*.pcapng
+*.har
+*.env
+*.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+id_rsa*
+*.bak
+*.bak-*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+
+# Node / docs
+node_modules/
+.next/
+.tsbuildinfo
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Engagement lokal (dibuat oleh `nh init`)
+engagements/
+.lab-runs/
