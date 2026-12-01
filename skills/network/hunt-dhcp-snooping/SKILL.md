@@ -18,6 +18,8 @@ Siapa pun yang bisa menjawab DHCP lebih cepat dari server resmi bisa menentukan 
 
 1. **Inventaris server DHCP** (pasif/ringan):
    - `sudo nmap --script broadcast-dhcp-discover -e eth0` → daftar server yang menjawab. Lebih dari satu server tak terduga = temuan awal.
+     Interface harus sudah punya alamat IP; tanpa itu nmap berhenti dengan `I cannot figure out what source address to use`. Diuji di lab CHR 7.16.1: script menampilkan setiap `Server Identifier` beserta `Router` dan `Domain Name Server` yang ditawarkan.
+   - Satu lease klien yang normal **bukan** bukti jaringan aman: klien mengambil tawaran tercepat, sehingga server tambahan bisa tidak terlihat dari lease saja. Selalu inventaris semua tawaran.
    - `sudo tcpdump -ni eth0 -vvv 'udp port 67 or udp port 68'` selama beberapa menit.
    - IPv6: `sudo tcpdump -ni eth0 'icmp6 and ip6[40] == 134'` untuk melihat RA dari router yang tidak dikenal.
 2. **Review konfigurasi** (read-only):

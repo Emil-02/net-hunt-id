@@ -21,6 +21,7 @@ VLAN dipakai untuk memisahkan tamu, IoT, server, dan manajemen. Isolasi gagal ka
    - Cisco: `show interfaces trunk`, `show interfaces switchport`, `show vlan brief`, `show dtp interface`.
      Cari port pengguna dengan `Administrative Mode: dynamic auto/desirable`, native VLAN = VLAN pengguna, atau trunk yang mengizinkan semua VLAN.
    - MikroTik: `/interface bridge print` (`vlan-filtering=yes`?), `/interface bridge port print detail` (`pvid`, `frame-types`, `ingress-filtering`), `/interface bridge vlan print`.
+     Default RouterOS 7.16 untuk port baru: `ingress-filtering=yes` tetapi `frame-types=admit-all`. Satu-satunya pengaman port akses adalah ingress filtering; begitu dimatikan, atau port ikut terdaftar *tagged* di VLAN lain, frame bertag menyeberang.
 3. **Uji dari port akses** (lab atau port yang diizinkan):
    - Buat sub-interface bertag untuk VLAN lain dan lihat apakah mendapat DHCP atau bisa ARP ke gateway VLAN itu:
      `sudo ip link add link eth0 name eth0.20 type vlan id 20 && sudo ip link set eth0.20 up && sudo dhclient -v eth0.20`
@@ -44,12 +45,26 @@ VLAN dipakai untuk memisahkan tamu, IoT, server, dan manajemen. Isolasi gagal ka
 
 - Menyimpulkan VLAN hopping dari interface `eth0.20` yang "up" padahal tidak ada balasan.
 - Lupa bahwa `ingress-filtering=no` di MikroTik bridge bisa membuat port menerima VLAN yang tidak terdaftar.
+- Port akses yang tercantum di kolom `tagged` sebuah VLAN (`/interface bridge vlan`) diam-diam menjadi trunk untuk VLAN itu.
 - Menguji DTP di switch produksi; negosiasi trunk bisa memicu reconvergence.
 
 ## Perbaikan
 
 - Cisco: `switchport mode access`, `switchport nonegotiate`, native VLAN ke VLAN kosong, `switchport trunk allowed vlan` eksplisit, port tidak terpakai `shutdown` di VLAN parkir.
-- MikroTik: `vlan-filtering=yes`, `frame-types=admit-only-untagged-and-priority-tagged` dan `ingress-filtering=yes` di port akses.
+- MikroTik: `vlan-filtering=yes`, `frame-types=admit-only-untagged-and-priority-tagged` dan `ingress-filtering=yes` di port akses. Diuji pada CHR 7.16.1: `frame-types` menutup penyeberangan VLAN baik saat `ingress-filtering=no` maupun saat port terdaftar *tagged*, tanpa mengganggu DHCP klien normal.
+  ```routeros
+  /interface bridge port set [find interface=<port-akses>] frame-types=admit-only-untagged-and-priority-tagged ingress-filtering=yes
+  ```
+- Firewall antar-VLAN default deny (diuji: port layanan di VLAN lain berubah `filtered`, gateway sendiri tetap terjangkau):
+  ```routeros
+  /interface list add name=VLANS
+  /interface list member add list=VLANS interface=<vlan-a>
+  /interface list member add list=VLANS interface=<vlan-b>
+  /ip firewall filter add chain=forward action=accept connection-state=established,related,untracked
+  /ip firewall filter add chain=forward action=drop connection-state=invalid
+  /ip firewall filter add chain=forward action=drop in-interface-list=VLANS out-interface-list=VLANS
+  ```
+  Tambahkan aturan `accept` spesifik di atas aturan drop terakhir untuk akses antar-VLAN yang memang diizinkan.
 - Terapkan ACL/firewall antar-VLAN dengan default deny.
 
 ## English summary

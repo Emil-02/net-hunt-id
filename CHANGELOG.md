@@ -1,5 +1,13 @@
 # Changelog
 
+## Belum dirilis
+
+- Lab L2 tanpa root (`examples/lab-l2`): CHR sebagai switch/router dengan tiga klien network namespace untuk menguji VLAN dan DHCP.
+- `hunt-vlan-trunk`: default port RouterOS 7.16 (`frame-types=admit-all`), port tagged yang diam-diam jadi trunk, serta perbaikan `frame-types` dan firewall antar-VLAN yang sudah diuji.
+- `hunt-dhcp-snooping`: syarat alamat IP untuk `broadcast-dhcp-discover` dan lease normal bukan bukti tidak ada server lain.
+- `hunt-snmp`, `hunt-firewall-nat`, `hunt-vpn-ipsec-wireguard` diperbarui dari uji lab CHR; `run-chr.sh` memakai network namespace agar UDP bisa diuji.
+- Redaksi community SNMP di output `print`/REST dan password SNMPv3; nilai `<...>` dianggap placeholder.
+
 ## 0.2.0 — 2026-12-01
 
 ### Ditambahkan
