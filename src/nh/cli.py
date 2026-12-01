@@ -10,7 +10,7 @@ from . import __version__
 from .check import scan
 from .engagement import init_engagement, render_report
 from .scope import parse_scope
-from .skills import TARGETS, install, lint, load_all, skills_root
+from .skills import CLAUDE_COMMANDS, TARGETS, install, install_commands, lint, load_all, skills_root
 
 
 def _scope_file(path: str | None) -> Path:
@@ -64,6 +64,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     skills_install.add_argument("--dest", default=None, help="folder tujuan kustom (mengabaikan --target)")
     skills_install.add_argument("--force", action="store_true", help="timpa skill yang sudah ada")
+    skills_install.add_argument(
+        "--no-commands", action="store_true", help="jangan pasang slash command ke ~/.claude/commands"
+    )
 
     return parser
 
@@ -171,6 +174,12 @@ def _skills_command(args: argparse.Namespace) -> int:
     for dest in destinations:
         installed, skipped = install(dest, force=args.force)
         print(f"{dest}: {len(installed)} terpasang, {len(skipped)} dilewati")
+        if skipped:
+            print("  sudah ada (pakai --force untuk menimpa): " + ", ".join(skipped))
+    if not args.dest and not args.no_commands and args.target in {"claude", "all"}:
+        dest = CLAUDE_COMMANDS.expanduser()
+        installed, skipped = install_commands(dest, force=args.force)
+        print(f"{dest}: {len(installed)} slash command terpasang ({', '.join('/' + n for n in installed) or '-'})")
         if skipped:
             print("  sudah ada (pakai --force untuk menimpa): " + ", ".join(skipped))
     return 0

@@ -89,3 +89,43 @@ def test_cli_skills_list_lint_and_install(tmp_path: Path, capsys):
 
 def test_skills_root_points_to_repository_during_development():
     assert (skills_root() / "methodology" / "scope-discipline" / "SKILL.md").is_file()
+
+
+def test_install_commands_with_prefix(tmp_path: Path):
+    from nh.skills import commands_root, install_commands
+
+    names = sorted(p.stem for p in commands_root().glob("*.md"))
+    assert {"engage", "scope-check", "preflight", "triage", "report"} <= set(names)
+    installed, skipped = install_commands(tmp_path)
+    assert installed == [f"nh-{n}" for n in names] and skipped == []
+    assert install_commands(tmp_path)[1] == installed
+
+
+def test_command_files_have_description_frontmatter():
+    from nh.skills import commands_root
+
+    for path in commands_root().glob("*.md"):
+        parsed = parse_frontmatter(path.read_text(encoding="utf-8"))
+        assert parsed is not None, path
+        assert parsed[0].get("description"), path
+        assert "$ARGUMENTS" in path.read_text(encoding="utf-8"), path
+
+
+def test_cli_install_target_claude_uses_home(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert main(["skills", "install", "--target", "all"]) == 0
+    assert (tmp_path / ".claude" / "skills" / "hunt-snmp" / "SKILL.md").is_file()
+    assert (tmp_path / ".agents" / "skills" / "hunt-snmp" / "SKILL.md").is_file()
+    assert (tmp_path / ".claude" / "commands" / "nh-engage.md").is_file()
+
+
+def test_plugin_manifest_points_to_existing_paths():
+    import json
+
+    root = skills_root().parent
+    manifest = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    for rel in manifest["skills"] + [manifest["commands"]]:
+        assert (root / rel).is_dir(), rel
+    from nh import __version__
+
+    assert manifest["version"] == __version__

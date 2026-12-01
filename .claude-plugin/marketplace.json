@@ -1,0 +1,15 @@
+{
+  "name": "emil-02",
+  "description": "Marketplace plugin keamanan jaringan milik Emil Rahmat.",
+  "owner": {
+    "name": "Emil Rahmat",
+    "url": "https://github.com/Emil-02"
+  },
+  "plugins": [
+    {
+      "name": "net-hunt-id",
+      "source": "./",
+      "description": "Skill audit jaringan berizin berbahasa Indonesia untuk Claude Code."
+    }
+  ]
+}

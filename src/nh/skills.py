@@ -15,6 +15,8 @@ TARGETS = {
     "claude": Path("~/.claude/skills"),
     "agents": Path("~/.agents/skills"),
 }
+CLAUDE_COMMANDS = Path("~/.claude/commands")
+COMMAND_PREFIX = "nh-"
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,33 @@ def skills_root() -> Path:
     if packaged.is_dir():
         return packaged
     return Path(__file__).resolve().parents[2] / "skills"
+
+
+def commands_root() -> Path:
+    """Folder slash command Claude Code: hasil paket (`nh/_commands`) atau `commands/` di repo."""
+    packaged = Path(__file__).parent / "_commands"
+    if packaged.is_dir():
+        return packaged
+    return Path(__file__).resolve().parents[2] / "commands"
+
+
+def install_commands(dest: Path, root: Path | None = None, force: bool = False) -> tuple[list[str], list[str]]:
+    """Salin `commands/*.md` ke ``dest`` dengan awalan ``nh-`` (mis. `/nh-engage`)."""
+    root = root or commands_root()
+    installed: list[str] = []
+    skipped: list[str] = []
+    if not root.is_dir():
+        return installed, skipped
+    dest.mkdir(parents=True, exist_ok=True)
+    for source in sorted(root.glob("*.md")):
+        target = dest / f"{COMMAND_PREFIX}{source.name}"
+        name = target.stem
+        if target.exists() and not force:
+            skipped.append(name)
+            continue
+        shutil.copyfile(source, target)
+        installed.append(name)
+    return installed, skipped
 
 
 def _unquote(value: str) -> str:

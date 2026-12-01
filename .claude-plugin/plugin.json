@@ -1,0 +1,15 @@
+{
+  "name": "net-hunt-id",
+  "version": "0.2.0",
+  "description": "Skill dan perintah audit jaringan berizin berbahasa Indonesia: RouterOS, VLAN, DHCP snooping, VPN, firewall/NAT, SNMP, MQTT/IoT, plus SSRF, IDOR, auth bypass, dan XSS.",
+  "author": {
+    "name": "Emil Rahmat",
+    "url": "https://github.com/Emil-02"
+  },
+  "homepage": "https://github.com/Emil-02/net-hunt-id",
+  "repository": "https://github.com/Emil-02/net-hunt-id",
+  "license": "MIT",
+  "keywords": ["network-security", "routeros", "mikrotik", "bug-bounty", "indonesia", "skills"],
+  "skills": ["./skills/methodology/", "./skills/network/", "./skills/web/"],
+  "commands": "./commands/"
+}

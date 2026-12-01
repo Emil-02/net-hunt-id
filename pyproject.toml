@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "net-hunt-id"
-version = "0.1.0"
+version = "0.2.0"
 description = "Skill dan CLI untuk audit jaringan dan web dasar yang berizin (Bahasa Indonesia)."
 readme = "README.md"
 license = { text = "MIT" }
@@ -34,9 +34,10 @@ packages = ["src/nh"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "skills" = "nh/_skills"
+"commands" = "nh/_commands"
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "skills", "tests", "README.md", "SECURITY.md", "LICENSE"]
+include = ["src", "skills", "commands", "tests", "README.md", "SECURITY.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
