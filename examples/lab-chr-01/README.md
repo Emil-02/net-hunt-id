@@ -62,6 +62,7 @@ Skenario: port forward lama `2000→22` ke router, lalu aturan drop yang ditulis
 - Redaksi belum menangani `Authorization:` di tengah kalimat, `community ... name=` di prosa, dan `curl -u user:pass`.
 - Redaksi menyamarkan nama community di output `print` dan JSON REST, serta password SNMPv3 dari `print detail`; nilai `<...>` di dokumentasi tidak lagi dianggap secret.
 - `run-chr.sh` kini memakai network namespace agar UDP bisa diuji tanpa membuka port di host.
+- Skill `hunt-vpn-ipsec-wireguard` kini mewajibkan scan main, aggressive, dan IKEv2; menjelaskan `NO_PROPOSAL_CHOSEN`, `--sport=0` tanpa root, kebocoran kunci WireGuard lewat `print`, dan perbaikan IPsec/WireGuard yang sudah diuji.
 - Skill `hunt-firewall-nat` kini mencakup urutan `dstnat` sebelum filter, pemeriksaan IPv6 RouterOS, dan blok perbaikan `connection-nat-state=dstnat` yang sudah diuji.
 - Skill `hunt-snmp` kini mencakup batasan nmap di port non-standar, agen yang diam terhadap community salah, enumerasi user v3, kebocoran password v3 lewat `print detail`/REST, serta perbaikan yang sudah diuji.
 - Skill `hunt-routeros` kini mencakup REST API, akun admin kosong di CHR, ketiadaan firewall/interface list default di CHR, community di `/export`, dan validasi port `open` di belakang NAT.
