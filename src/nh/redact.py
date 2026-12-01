@@ -37,9 +37,7 @@ _KEY_VALUE = re.compile(
     r"|auth[_-]?key|community|credential|session[_-]?id"
     r"))(?P<sep>[\"']?\s*[:=]\s*)(?P<value>\"[^\"\n]*\"|'[^'\n]*'|[^\s,;&\"'<>]+)"
 )
-_CISCO_SECRET = re.compile(
-    r"(?im)(?P<prefix>\b(?:enable\s+)?(?:secret|password)\s+[0-9]\s+)(?P<value>\S+)"
-)
+_CISCO_SECRET = re.compile(r"(?im)(?P<prefix>\b(?:enable\s+)?(?:secret|password)\s+[0-9]\s+)(?P<value>\S+)")
 _SNMP_COMMUNITY = re.compile(
     r"(?im)(?P<prefix>\bsnmp-server\s+community\s+)(?P<value>\S+)"
     r"|(?P<prefix2>/snmp\s+community\s+(?:add|set)\b[^\n]*?\bname=)(?P<value2>\"[^\"]*\"|\S+)"

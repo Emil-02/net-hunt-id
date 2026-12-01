@@ -7,15 +7,65 @@ from pathlib import Path
 
 from .redact import find_secrets, has_private_key
 
-_SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "evidence"}
-_KEY_NAMES = {"id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "credentials", "private.key", ".netrc", ".pgpass", ".htpasswd"}
+_SKIP_DIRS = {
+    ".git",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "evidence",
+}
+_KEY_NAMES = {
+    "id_rsa",
+    "id_ed25519",
+    "id_ecdsa",
+    "id_dsa",
+    "credentials",
+    "private.key",
+    ".netrc",
+    ".pgpass",
+    ".htpasswd",
+}
 _SENSITIVE_SUFFIXES = (
-    ".pem", ".key", ".pfx", ".p12", ".jks", ".kdbx", ".ovpn",
-    ".pcap", ".pcapng", ".cap", ".har", ".backup",
+    ".pem",
+    ".key",
+    ".pfx",
+    ".p12",
+    ".jks",
+    ".kdbx",
+    ".ovpn",
+    ".pcap",
+    ".pcapng",
+    ".cap",
+    ".har",
+    ".backup",
 )
 _BINARY_SUFFIXES = {
-    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".gz", ".tgz", ".xz",
-    ".7z", ".whl", ".so", ".dll", ".exe", ".img", ".iso", ".npk", ".woff", ".woff2", ".ttf",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".zip",
+    ".gz",
+    ".tgz",
+    ".xz",
+    ".7z",
+    ".whl",
+    ".so",
+    ".dll",
+    ".exe",
+    ".img",
+    ".iso",
+    ".npk",
+    ".woff",
+    ".woff2",
+    ".ttf",
 }
 _TEMPLATE_HINTS = ("example", "sample", "template", "dist")
 _MAX_SIZE = 1_000_000

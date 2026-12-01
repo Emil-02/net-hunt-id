@@ -26,7 +26,9 @@ def _engagement_name(finding: Path) -> str:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="nh", description="Audit jaringan berizin: scope, engagement, bukti, laporan.")
+    parser = argparse.ArgumentParser(
+        prog="nh", description="Audit jaringan berizin: scope, engagement, bukti, laporan."
+    )
     parser.add_argument("--version", action="version", version=f"nh {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -59,7 +61,9 @@ def _build_parser() -> argparse.ArgumentParser:
     skills_lint.add_argument("path", nargs="?", default=None)
     skills_install = skills_sub.add_parser("install", help="salin skill ke folder agent")
     skills_install.add_argument(
-        "--target", choices=(*TARGETS, "all"), default="claude",
+        "--target",
+        choices=(*TARGETS, "all"),
+        default="claude",
         help="claude=~/.claude/skills (Claude Code, OpenCode); agents=~/.agents/skills (Codex CLI, OpenCode)",
     )
     skills_install.add_argument("--dest", default=None, help="folder tujuan kustom (mengabaikan --target)")

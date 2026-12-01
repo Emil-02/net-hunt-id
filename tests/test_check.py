@@ -25,7 +25,8 @@ def test_ignores_evidence_and_placeholders(tmp_path: Path):
 
 
 def test_detects_routeros_export_and_extensionless_files(tmp_path: Path):
-    (tmp_path / "router-export.rsc").write_text("/user add name=ops password=Sup3rS3cr3t!\n", encoding="utf-8")  # nh-allow-fake
+    export = "/user add name=ops password=Sup3rS3cr3t!\n"  # nh-allow-fake
+    (tmp_path / "router-export.rsc").write_text(export, encoding="utf-8")
     (tmp_path / "config").write_text("snmp-server community Rahasia123 RO\n", encoding="utf-8")  # nh-allow-fake
     issues = scan(tmp_path)
     assert any(item.startswith("router-export.rsc:1") for item in issues)
@@ -36,7 +37,8 @@ def test_detects_named_env_files_and_key_material(tmp_path: Path):
     (tmp_path / "prod.env").write_text("X=1", encoding="utf-8")
     (tmp_path / ".env.local").write_text("X=1", encoding="utf-8")
     (tmp_path / "router.backup").write_bytes(b"\x00\x01")
-    (tmp_path / "notes.txt").write_text("-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAx\n", encoding="utf-8")  # nh-allow-fake
+    key = "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAx\n"  # nh-allow-fake
+    (tmp_path / "notes.txt").write_text(key, encoding="utf-8")
     issues = " ".join(scan(tmp_path))
     for name in ("prod.env", ".env.local", "router.backup", "notes.txt"):
         assert name in issues, name
