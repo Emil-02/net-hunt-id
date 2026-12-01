@@ -124,6 +124,28 @@ def load_all(root: Path | None = None) -> list[Skill]:
     return sorted(skills, key=lambda s: (s.category, s.name))
 
 
+def catalog_markdown(root: Path | None = None) -> str:
+    """Katalog skill dalam Markdown; dipakai untuk `docs/skills.md`."""
+    root = root or skills_root()
+    skills = load_all(root)
+    lines = [
+        "# Katalog Skill",
+        "",
+        "<!-- Dibuat oleh `nh skills list --markdown`; jangan diedit manual. -->",
+        "",
+        f"Total: **{len(skills)} skill**.",
+    ]
+    category = None
+    for skill in skills:
+        if skill.category != category:
+            category = skill.category
+            lines += ["", f"## {category}", "", "| Skill | Kapan dipakai |", "| --- | --- |"]
+        rel = skill.path.relative_to(root).as_posix()
+        description = skill.description.replace("|", "\\|")
+        lines.append(f"| [`{skill.name}`](../skills/{rel}) | {description} |")
+    return "\n".join(lines) + "\n"
+
+
 def lint(root: Path | None = None) -> list[str]:
     """Kembalikan daftar masalah; kosong berarti semua skill valid."""
     root = root or skills_root()

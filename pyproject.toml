@@ -37,7 +37,7 @@ packages = ["src/nh"]
 "commands" = "nh/_commands"
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "skills", "commands", "tests", "README.md", "SECURITY.md", "LICENSE"]
+include = ["src", "skills", "commands", "tests", "docs", "README.md", "CHANGELOG.md", "SECURITY.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

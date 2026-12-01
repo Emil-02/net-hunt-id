@@ -129,3 +129,12 @@ def test_plugin_manifest_points_to_existing_paths():
     from nh import __version__
 
     assert manifest["version"] == __version__
+
+
+def test_docs_catalog_is_up_to_date():
+    from nh.skills import catalog_markdown
+
+    docs = skills_root().parent / "docs" / "skills.md"
+    assert docs.read_text(encoding="utf-8") == catalog_markdown(), (
+        "jalankan: nh skills list --markdown > docs/skills.md"
+    )

@@ -10,7 +10,16 @@ from . import __version__
 from .check import scan
 from .engagement import init_engagement, render_report
 from .scope import parse_scope
-from .skills import CLAUDE_COMMANDS, TARGETS, install, install_commands, lint, load_all, skills_root
+from .skills import (
+    CLAUDE_COMMANDS,
+    TARGETS,
+    catalog_markdown,
+    install,
+    install_commands,
+    lint,
+    load_all,
+    skills_root,
+)
 
 
 def _scope_file(path: str | None) -> Path:
@@ -57,6 +66,7 @@ def _build_parser() -> argparse.ArgumentParser:
     skills_sub = skills.add_subparsers(dest="skills_command", required=True)
     skills_list = skills_sub.add_parser("list", help="tampilkan skill yang tersedia")
     skills_list.add_argument("--category", default=None, help="filter kategori: methodology, network, web")
+    skills_list.add_argument("--markdown", action="store_true", help="cetak katalog Markdown (docs/skills.md)")
     skills_lint = skills_sub.add_parser("lint", help="validasi frontmatter dan bagian wajib")
     skills_lint.add_argument("path", nargs="?", default=None)
     skills_install = skills_sub.add_parser("install", help="salin skill ke folder agent")
@@ -141,6 +151,10 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _skills_command(args: argparse.Namespace) -> int:
+    if args.skills_command == "list" and args.markdown:
+        print(catalog_markdown(), end="")
+        return 0
+
     if args.skills_command == "list":
         skills = [s for s in load_all() if not args.category or s.category == args.category]
         if not skills:
