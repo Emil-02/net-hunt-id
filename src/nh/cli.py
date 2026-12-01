@@ -10,10 +10,19 @@ from . import __version__
 from .check import scan
 from .engagement import init_engagement, render_report
 from .scope import parse_scope
+from .skills import TARGETS, install, lint, load_all, skills_root
 
 
 def _scope_file(path: str | None) -> Path:
     return Path(path) if path else Path("scope.md")
+
+
+def _engagement_name(finding: Path) -> str:
+    """Nama folder engagement terdekat (berisi scope.md), atau nama folder kerja."""
+    for parent in finding.resolve().parents:
+        if (parent / "scope.md").is_file():
+            return parent.name
+    return Path.cwd().name
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -40,6 +49,21 @@ def _build_parser() -> argparse.ArgumentParser:
     report.add_argument("file", help="berkas temuan markdown")
     report.add_argument("--lang", choices=("id", "en"), default="id")
     report.add_argument("--output", default=None, help="tulis ke berkas, default stdout")
+    report.add_argument("--target", default=None, help="nama target (default: folder engagement terdekat)")
+
+    skills = sub.add_parser("skills", help="daftar, validasi, dan pasang SKILL.md")
+    skills_sub = skills.add_subparsers(dest="skills_command", required=True)
+    skills_list = skills_sub.add_parser("list", help="tampilkan skill yang tersedia")
+    skills_list.add_argument("--category", default=None, help="filter kategori: methodology, network, web")
+    skills_lint = skills_sub.add_parser("lint", help="validasi frontmatter dan bagian wajib")
+    skills_lint.add_argument("path", nargs="?", default=None)
+    skills_install = skills_sub.add_parser("install", help="salin skill ke folder agent")
+    skills_install.add_argument(
+        "--target", choices=(*TARGETS, "all"), default="claude",
+        help="claude=~/.claude/skills (Claude Code, OpenCode); agents=~/.agents/skills (Codex CLI, OpenCode)",
+    )
+    skills_install.add_argument("--dest", default=None, help="folder tujuan kustom (mengabaikan --target)")
+    skills_install.add_argument("--force", action="store_true", help="timpa skill yang sudah ada")
 
     return parser
 
@@ -94,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
         if not source.is_file():
             print(f"error: {source} tidak ditemukan", file=sys.stderr)
             return 2
-        target = Path.cwd().name
+        target = args.target or _engagement_name(source)
         rendered = render_report(source.read_text(encoding="utf-8"), lang=args.lang, target=target)
         if args.output:
             Path(args.output).write_text(rendered, encoding="utf-8")
@@ -103,4 +127,50 @@ def main(argv: list[str] | None = None) -> int:
             print(rendered)
         return 0
 
+    if args.command == "skills":
+        return _skills_command(args)
+
     return 2
+
+
+def _skills_command(args: argparse.Namespace) -> int:
+    if args.skills_command == "list":
+        skills = [s for s in load_all() if not args.category or s.category == args.category]
+        if not skills:
+            print(f"error: tidak ada skill di {skills_root()}", file=sys.stderr)
+            return 2
+        for skill in skills:
+            summary = skill.description.split(" — ")[0].split(". ")[0].rstrip(".")
+            if len(summary) > 72:
+                summary = summary[:71].rstrip() + "…"
+            print(f"{skill.category:<12} {skill.name:<26} {summary}")
+        print(f"\n{len(skills)} skill")
+        return 0
+
+    if args.skills_command == "lint":
+        root = Path(args.path) if args.path else skills_root()
+        problems = lint(root)
+        if problems:
+            for problem in problems:
+                print(f"  ! {problem}", file=sys.stderr)
+            print(f"{len(problems)} masalah ditemukan", file=sys.stderr)
+            return 1
+        print(f"OK: {len(load_all(root))} skill valid")
+        return 0
+
+    problems = lint()
+    if problems:
+        print("error: perbaiki skill dulu (`nh skills lint`)", file=sys.stderr)
+        return 1
+    if args.dest:
+        destinations = [Path(args.dest).expanduser()]
+    elif args.target == "all":
+        destinations = [p.expanduser() for p in TARGETS.values()]
+    else:
+        destinations = [TARGETS[args.target].expanduser()]
+    for dest in destinations:
+        installed, skipped = install(dest, force=args.force)
+        print(f"{dest}: {len(installed)} terpasang, {len(skipped)} dilewati")
+        if skipped:
+            print("  sudah ada (pakai --force untuk menimpa): " + ", ".join(skipped))
+    return 0

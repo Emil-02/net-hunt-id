@@ -52,3 +52,14 @@ def test_template_scope_parses_cleanly():
     assert parsed.invalid == () and parsed.warnings == ()
     assert parsed.verdict("192.168.88.10")[0]
     assert not parsed.verdict("10.1.2.3")[0]
+
+
+def test_report_uses_engagement_folder_name(tmp_path: Path):
+    assert main(["init", "lab-router-02", "--base", str(tmp_path)]) == 0
+    finding = tmp_path / "lab-router-02" / "findings" / "finding-01.md"
+    finding.write_text("Isi temuan", encoding="utf-8")
+    out = tmp_path / "out.md"
+    assert main(["report", str(finding), "--output", str(out)]) == 0
+    assert "lab-router-02" in out.read_text(encoding="utf-8")
+    assert main(["report", str(finding), "--output", str(out), "--target", "custom"]) == 0
+    assert "— custom" in out.read_text(encoding="utf-8")
