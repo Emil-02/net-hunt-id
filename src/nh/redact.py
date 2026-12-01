@@ -1,28 +1,152 @@
-"""Redaksi data pribadi dan kredensial sebelum laporan dibagikan."""
+"""Redaksi data pribadi dan kredensial sebelum laporan dibagikan.
+
+Pola di sini juga dipakai `nh check` untuk mendeteksi secret sebelum commit.
+Redaksi bersifat best-effort: laporan tetap wajib dibaca ulang manual.
+"""
 
 from __future__ import annotations
 
 import re
 
-_EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
-_PHONE = re.compile(r"(?<!\d)(?:\+62|0)8\d{8,12}(?!\d)")
-_SECRET = re.compile(
-    r"(?i)\b(?P<key>api[_-]?key|token|password|secret|authorization)"
-    r"\b\s*[:=]\s*[\"']?(?P<value>[A-Za-z0-9_\-]{16,})"
+REDACTED = "[REDACTED]"
+
+_PRIVATE_KEY = re.compile(
+    r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----.*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|\Z)",
+    re.DOTALL,
 )
-_COOKIE = re.compile(r"(?i)\bcookie:\s*[^\n]*")
-_PLACEHOLDERS = {"changeme", "placeholder", "yourtokenhere", "contoh", "example", "redacted"}
+_PRIVATE_KEY_BLOCK = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----\s*\n\s*[A-Za-z0-9+/=]{8,}")
+_CODE_EXPR = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:[(\[].*|\.[A-Za-z_]\w*)$")
+_JWT = re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")
+_KNOWN_TOKENS = re.compile(
+    r"\b(?:"
+    r"gh[pousr]_[A-Za-z0-9]{30,}"
+    r"|github_pat_[A-Za-z0-9_]{30,}"
+    r"|(?:AKIA|ASIA)[0-9A-Z]{16}"
+    r"|xox[abposr]-[A-Za-z0-9-]{10,}"
+    r"|AIza[0-9A-Za-z_-]{35}"
+    r"|(?:sk|rk)_live_[0-9A-Za-z]{16,}"
+    r"|glpat-[0-9A-Za-z_-]{20,}"
+    r")"
+)
+_AUTH_HEADER = re.compile(r"(?im)^(?P<prefix>[ \t>]*(?:proxy-)?authorization\s*:\s*)(?P<value>\S.*)$")
+_COOKIE = re.compile(r"(?im)^(?P<prefix>[ \t>]*(?:set-)?cookie\s*:\s*)(?P<value>\S.*)$")
+_URL_CREDS = re.compile(r"(?P<scheme>\b[a-z][a-z0-9+.-]*://)(?P<creds>[^\s/@:]+:[^\s/@]+)@", re.I)
+_KEY_VALUE = re.compile(
+    r"(?i)(?P<key>(?<![\w-])[\w-]*?(?:"
+    r"api[_-]?key|token|secret|passw(?:or)?d|pwd|psk|pre[_-]?shared[_-]?key|private[_-]?key"
+    r"|auth[_-]?key|community|credential|session[_-]?id"
+    r"))(?P<sep>[\"']?\s*[:=]\s*)(?P<value>\"[^\"\n]*\"|'[^'\n]*'|[^\s,;&\"'<>]+)"
+)
+_CISCO_SECRET = re.compile(
+    r"(?im)(?P<prefix>\b(?:enable\s+)?(?:secret|password)\s+[0-9]\s+)(?P<value>\S+)"
+)
+_SNMP_COMMUNITY = re.compile(
+    r"(?im)(?P<prefix>\bsnmp-server\s+community\s+)(?P<value>\S+)"
+    r"|(?P<prefix2>/snmp\s+community\s+(?:add|set)\b[^\n]*?\bname=)(?P<value2>\"[^\"]*\"|\S+)"
+)
+_EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
+_PHONE = re.compile(r"(?<![\w.+])(?:\+62|\b62|\b0)[ .-]?8[0-9][0-9 .-]{6,15}[0-9](?!\d)")
+
+_PLACEHOLDERS = {
+    "",
+    "changeme",
+    "placeholder",
+    "yourtokenhere",
+    "your_token_here",
+    "contoh",
+    "example",
+    "redacted",
+    "none",
+    "null",
+    "true",
+    "false",
+    "xxxxxxxxxxxxxxxx",
+}
+
+
+def is_placeholder(value: str) -> bool:
+    """True for values that are obviously not real secrets."""
+    v = value.strip("\"'[]<>{}()").lower()
+    if v in _PLACEHOLDERS or v.endswith("-redacted"):
+        return True
+    if v.startswith(("$", "%(", "{{", "env(", "os.environ", "process.env")):
+        return True
+    return len(set(v)) == 1 and v[0] in "*x.-_"
+
+
+def has_private_key(text: str) -> bool:
+    return bool(_PRIVATE_KEY_BLOCK.search(text))
+
+
+def _phone_ok(candidate: str) -> bool:
+    digits = re.sub(r"\D", "", candidate)
+    if digits.startswith("62"):
+        digits = digits[2:]
+    elif digits.startswith("0"):
+        digits = digits[1:]
+    return digits.startswith("8") and 9 <= len(digits) <= 13
+
+
+def find_secrets(text: str, min_length: int = 8) -> list[str]:
+    """Return short labels for secret-looking material in *text*.
+
+    Used by `nh check`; stricter than :func:`redact` to keep false positives low.
+    """
+    found: list[str] = []
+    if _PRIVATE_KEY_BLOCK.search(text):
+        found.append("private key")
+    if _KNOWN_TOKENS.search(text):
+        found.append("token berformat dikenal")
+    if _JWT.search(text):
+        found.append("JWT")
+    for match in _AUTH_HEADER.finditer(text):
+        if not is_placeholder(match.group("value").split()[-1]):
+            found.append("header Authorization")
+            break
+    for match in _URL_CREDS.finditer(text):
+        if not is_placeholder(match.group("creds").split(":", 1)[1]):
+            found.append("kredensial di URL")
+            break
+    for match in _KEY_VALUE.finditer(text):
+        raw = match.group("value")
+        value = raw.strip("\"'")
+        if raw == value and _CODE_EXPR.match(value):
+            continue
+        if len(value) >= min_length and not is_placeholder(value):
+            found.append(f"assignment {match.group('key')}")
+            break
+    if _CISCO_SECRET.search(text) or _SNMP_COMMUNITY.search(text):
+        found.append("secret konfigurasi perangkat")
+    return found
 
 
 def redact(text: str) -> str:
-    def secret_sub(match: re.Match[str]) -> str:
-        value = match.group("value")
-        if value.lower() in _PLACEHOLDERS:
-            return match.group(0)
-        return f"{match.group('key')}=[REDACTED]"
+    """Mask credentials and personal data. Best-effort, not a guarantee."""
 
-    text = _SECRET.sub(secret_sub, text)
-    text = _COOKIE.sub("Cookie: [REDACTED]", text)
+    def key_value(match: re.Match[str]) -> str:
+        if is_placeholder(match.group("value")):
+            return match.group(0)
+        return f"{match.group('key')}{match.group('sep')}{REDACTED}"
+
+    def prefixed(match: re.Match[str]) -> str:
+        return f"{match.group('prefix')}{REDACTED}"
+
+    def snmp(match: re.Match[str]) -> str:
+        prefix = match.group("prefix") or match.group("prefix2")
+        return f"{prefix}{REDACTED}"
+
+    def phone(match: re.Match[str]) -> str:
+        return "[phone-redacted]" if _phone_ok(match.group(0)) else match.group(0)
+
+    text = _PRIVATE_KEY.sub("[private-key-redacted]", text)
+    text = _AUTH_HEADER.sub(prefixed, text)
+    text = _COOKIE.sub(prefixed, text)
+    text = _JWT.sub("[jwt-redacted]", text)
+    text = _KNOWN_TOKENS.sub("[token-redacted]", text)
+    text = _URL_CREDS.sub(lambda m: f"{m.group('scheme')}{REDACTED}@", text)
+    text = _CISCO_SECRET.sub(prefixed, text)
+    text = _SNMP_COMMUNITY.sub(snmp, text)
+    text = _KEY_VALUE.sub(key_value, text)
     text = _EMAIL.sub("[email-redacted]", text)
-    text = _PHONE.sub("[phone-redacted]", text)
+    text = _PHONE.sub(phone, text)
     return text

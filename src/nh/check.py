@@ -2,46 +2,99 @@
 
 from __future__ import annotations
 
-import re
+import subprocess
 from pathlib import Path
 
-_SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".pytest_cache", "evidence", "reports"}
-_KEY_NAMES = {"id_rsa", "id_ed25519", "id_dsa", "credentials", "private.key"}
-_TEXT_SUFFIXES = {".md", ".py", ".txt", ".json", ".toml", ".yml", ".yaml", ".cfg", ".conf", ".sh", ".env"}
-_SECRET = re.compile(
-    r"(?i)\b(?:api[_-]?key|token|password|secret|authorization)\b\s*[:=]\s*[\"']?([A-Za-z0-9_\-]{16,})"
+from .redact import find_secrets, has_private_key
+
+_SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "evidence"}
+_KEY_NAMES = {"id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "credentials", "private.key", ".netrc", ".pgpass", ".htpasswd"}
+_SENSITIVE_SUFFIXES = (
+    ".pem", ".key", ".pfx", ".p12", ".jks", ".kdbx", ".ovpn",
+    ".pcap", ".pcapng", ".cap", ".har", ".backup",
 )
-_PLACEHOLDERS = {"changeme", "placeholder", "yourtokenhere", "contoh", "example", "redacted", "xxxxxxxxxxxxxxxx"}
+_BINARY_SUFFIXES = {
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".gz", ".tgz", ".xz",
+    ".7z", ".whl", ".so", ".dll", ".exe", ".img", ".iso", ".npk", ".woff", ".woff2", ".ttf",
+}
+_TEMPLATE_HINTS = ("example", "sample", "template", "dist")
+_MAX_SIZE = 1_000_000
+
+
+def _git_files(root: Path) -> list[Path] | None:
+    """Files git would commit (tracked + untracked, minus .gitignore); None if not a repo."""
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            cwd=root,
+            capture_output=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    names = [n for n in result.stdout.decode("utf-8", "replace").split("\0") if n]
+    return sorted(root / n for n in names)
+
+
+def _walk(root: Path) -> list[Path]:
+    files = []
+    for path in sorted(root.rglob("*")):
+        if path.is_file() and not any(part in _SKIP_DIRS for part in path.relative_to(root).parts[:-1]):
+            files.append(path)
+    return files
+
+
+def _is_env_file(name: str) -> bool:
+    if name == ".env":
+        return True
+    if name.startswith(".env.") or name.endswith(".env"):
+        return not any(hint in name for hint in _TEMPLATE_HINTS)
+    return False
+
+
+def _read_text(path: Path) -> str | None:
+    if path.suffix.lower() in _BINARY_SUFFIXES:
+        return None
+    try:
+        if path.stat().st_size > _MAX_SIZE:
+            return None
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if b"\0" in data[:8192]:
+        return None
+    return data.decode("utf-8", errors="ignore")
 
 
 def scan(root: Path) -> list[str]:
+    """Cari file sensitif dan secret di semua file yang akan ikut ter-commit."""
     issues: list[str] = []
     if not root.is_dir():
         return issues
-    for path in sorted(root.rglob("*")):
+    files = _git_files(root)
+    if files is None:
+        files = _walk(root)
+    for path in files:
         if not path.is_file():
             continue
-        if any(part in _SKIP_DIRS for part in path.parts):
-            continue
+        rel = path.relative_to(root)
         name = path.name.lower()
-        if name == ".env" or (name.startswith(".env.") and not name.endswith(".example")):
-            issues.append(f"{path.relative_to(root)}: file .env tidak boleh di-commit")
+        if _is_env_file(name):
+            issues.append(f"{rel}: file .env tidak boleh di-commit")
             continue
-        if name in _KEY_NAMES or name.endswith((".pem", ".key", ".pfx", ".pcap", ".pcapng", ".har")):
-            issues.append(f"{path.relative_to(root)}: berkas sensitif")
+        if name in _KEY_NAMES or name.startswith("id_rsa") or name.endswith(_SENSITIVE_SUFFIXES):
+            issues.append(f"{rel}: berkas sensitif")
             continue
-        if path.suffix.lower() not in _TEXT_SUFFIXES or path.stat().st_size > 1_000_000:
+        text = _read_text(path)
+        if text is None:
             continue
-        try:
-            text = path.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
+        if has_private_key(text) and "nh-allow-fake" not in text:
+            issues.append(f"{rel}: berisi private key")
             continue
         for number, line in enumerate(text.splitlines(), 1):
             if "nh-allow-fake" in line:
                 continue
-            for match in _SECRET.finditer(line):
-                if match.group(1).lower() in _PLACEHOLDERS:
-                    continue
-                issues.append(f"{path.relative_to(root)}:{number}: kemungkinan secret dalam teks")
-                break
+            labels = find_secrets(line)
+            if labels:
+                issues.append(f"{rel}:{number}: kemungkinan secret ({labels[0]})")
     return issues

@@ -5,7 +5,7 @@
 
 ## Ringkasan Eksekutif
 
-Temuan diredaksi otomatis oleh `nh report`. Periksa kembali sebelum dikirim.
+Draf ini diredaksi otomatis oleh `nh report` secara *best-effort*. Baca ulang secara manual sebelum dikirim — redaksi otomatis bukan jaminan.
 
 ## Detail Temuan
 

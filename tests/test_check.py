@@ -22,3 +22,47 @@ def test_ignores_evidence_and_placeholders(tmp_path: Path):
     (evidence / "cookie.txt").write_text("token=abcdefghijklmnopqrstu", encoding="utf-8")  # nh-allow-fake
     (tmp_path / "example.env").write_text("TOKEN=changeme", encoding="utf-8")
     assert scan(tmp_path) == []
+
+
+def test_detects_routeros_export_and_extensionless_files(tmp_path: Path):
+    (tmp_path / "router-export.rsc").write_text("/user add name=ops password=Sup3rS3cr3t!\n", encoding="utf-8")  # nh-allow-fake
+    (tmp_path / "config").write_text("snmp-server community Rahasia123 RO\n", encoding="utf-8")  # nh-allow-fake
+    issues = scan(tmp_path)
+    assert any(item.startswith("router-export.rsc:1") for item in issues)
+    assert any(item.startswith("config:1") for item in issues)
+
+
+def test_detects_named_env_files_and_key_material(tmp_path: Path):
+    (tmp_path / "prod.env").write_text("X=1", encoding="utf-8")
+    (tmp_path / ".env.local").write_text("X=1", encoding="utf-8")
+    (tmp_path / "router.backup").write_bytes(b"\x00\x01")
+    (tmp_path / "notes.txt").write_text("-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAx\n", encoding="utf-8")  # nh-allow-fake
+    issues = " ".join(scan(tmp_path))
+    for name in ("prod.env", ".env.local", "router.backup", "notes.txt"):
+        assert name in issues, name
+
+
+def test_nested_reports_folder_is_still_scanned(tmp_path: Path):
+    nested = tmp_path / "src" / "reports"
+    nested.mkdir(parents=True)
+    (nested / "x.py").write_text('TOKEN = "abcdefghijklmnopqrstu"\n', encoding="utf-8")  # nh-allow-fake
+    assert any("x.py" in item for item in scan(tmp_path))
+
+
+def test_respects_gitignore_in_git_repo(tmp_path: Path):
+    import subprocess
+
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / ".gitignore").write_text("secret-notes.md\n", encoding="utf-8")
+    (tmp_path / "secret-notes.md").write_text("password=abcdefghijklmnop\n", encoding="utf-8")  # nh-allow-fake
+    (tmp_path / "public.md").write_text("password=abcdefghijklmnop\n", encoding="utf-8")  # nh-allow-fake
+    issues = scan(tmp_path)
+    assert any("public.md" in item for item in issues)
+    assert not any("secret-notes.md" in item for item in issues)
+
+
+def test_ignores_env_references_and_short_values(tmp_path: Path):
+    (tmp_path / "app.py").write_text(
+        'password = os.environ["DB_PASSWORD"]\ntoken: ${GITHUB_TOKEN}\npwd=1234\n', encoding="utf-8"
+    )
+    assert scan(tmp_path) == []

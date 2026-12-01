@@ -5,7 +5,7 @@
 
 ## Executive Summary
 
-This draft was sanitized by `nh report`. Review it before submission.
+This draft was sanitized by `nh report` on a best-effort basis. Review it manually before submission — automatic redaction is not a guarantee.
 
 ## Finding Details
 
