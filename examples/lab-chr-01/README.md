@@ -45,13 +45,24 @@ Lalu ikuti skill `hunt-routeros`: review konfigurasi read-only, tulis temuan di 
 | `/snmp community print detail` dan REST | **Menampilkan password SNMPv3 tanpa disamarkan** (`/export` menyembunyikannya) |
 | Perbaikan | Community default tidak bisa dihapus (hanya disable); SHA-2 belum didukung, pakai SHA1+AES; `addresses=` membatasi sumber |
 
-## Yang diperbaiki di repo berkat lab ini
+## Uji lanjutan: `hunt-firewall-nat`
+
+Skenario: port forward lama `2000→22` ke router, lalu aturan drop yang ditulis untuk port publik `2000`.
+
+| Langkah skill | Hasil di CHR 7.16.1 |
+| --- | --- |
+| Semua perintah review | Valid; IPv6 aktif dengan `forward: yes` dan filter IPv6 kosong |
+| `nmap -sV` dari luar | SSH RouterOS teridentifikasi di balik port forward |
+| `print stats` | Counter aturan drop `dst-port=2000` tetap **0**: filter melihat port setelah `dst-nat` |
+| Perbaikan `connection-nat-state=dstnat` | SSH tidak lagi teridentifikasi; counter drop naik |
+
 
 - `nh report`/`nh check` melewatkan `private-key` WireGuard yang dipecah dengan baris lanjutan `\` di `/export`.
 - `nh check` belum membaca community SNMP di bawah header `/snmp community`.
 - Redaksi belum menangani `Authorization:` di tengah kalimat, `community ... name=` di prosa, dan `curl -u user:pass`.
 - Redaksi menyamarkan nama community di output `print` dan JSON REST, serta password SNMPv3 dari `print detail`; nilai `<...>` di dokumentasi tidak lagi dianggap secret.
 - `run-chr.sh` kini memakai network namespace agar UDP bisa diuji tanpa membuka port di host.
+- Skill `hunt-firewall-nat` kini mencakup urutan `dstnat` sebelum filter, pemeriksaan IPv6 RouterOS, dan blok perbaikan `connection-nat-state=dstnat` yang sudah diuji.
 - Skill `hunt-snmp` kini mencakup batasan nmap di port non-standar, agen yang diam terhadap community salah, enumerasi user v3, kebocoran password v3 lewat `print detail`/REST, serta perbaikan yang sudah diuji.
 - Skill `hunt-routeros` kini mencakup REST API, akun admin kosong di CHR, ketiadaan firewall/interface list default di CHR, community di `/export`, dan validasi port `open` di belakang NAT.
 
