@@ -14,6 +14,8 @@ _PRIVATE_KEY = re.compile(
     r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----.*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|\Z)",
     re.DOTALL,
 )
+# RouterOS `/export` memecah baris panjang dengan "\\" lalu baris lanjutan berindentasi 4 spasi.
+_ROUTEROS_CONTINUATION = re.compile(r"\\\r?\n {4}")
 _PRIVATE_KEY_BLOCK = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----\s*\n\s*[A-Za-z0-9+/=]{8,}")
 _CODE_EXPR = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:[(\[].*|\.[A-Za-z_]\w*)$")
 _JWT = re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")
@@ -29,6 +31,10 @@ _KNOWN_TOKENS = re.compile(
     r")"
 )
 _AUTH_HEADER = re.compile(r"(?im)^(?P<prefix>[ \t>]*(?:proxy-)?authorization\s*:\s*)(?P<value>\S.*)$")
+_AUTH_INLINE = re.compile(
+    r"(?i)(?P<prefix>\b(?:proxy-)?authorization\s*:\s*(?:(?:basic|bearer|digest|token|ntlm|negotiate)\s+)?)"
+    r"(?P<value>[^\s,;\"'`]+)"
+)
 _COOKIE = re.compile(r"(?im)^(?P<prefix>[ \t>]*(?:set-)?cookie\s*:\s*)(?P<value>\S.*)$")
 _URL_CREDS = re.compile(r"(?P<scheme>\b[a-z][a-z0-9+.-]*://)(?P<creds>[^\s/@:]+:[^\s/@]+)@", re.I)
 _KEY_VALUE = re.compile(
@@ -41,7 +47,9 @@ _CISCO_SECRET = re.compile(r"(?im)(?P<prefix>\b(?:enable\s+)?(?:secret|password)
 _SNMP_COMMUNITY = re.compile(
     r"(?im)(?P<prefix>\bsnmp-server\s+community\s+)(?P<value>\S+)"
     r"|(?P<prefix2>/snmp\s+community\s+(?:add|set)\b[^\n]*?\bname=)(?P<value2>\"[^\"]*\"|\S+)"
+    r"|(?P<prefix3>\bcommunity\b[^\n]*?\bname=)(?P<value3>\"[^\"]*\"|[^\s,;`]*[^\s,;`.])"
 )
+_CLI_USER = re.compile(r"(?P<prefix>(?<!\S)(?:-u|--user)[ =]['\"]?[^\s:'\"]+:)(?P<value>[^\s'\"]+)")
 _EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 _PHONE = re.compile(r"(?<![\w.+])(?:\+62|\b62|\b0)[ .-]?8[0-9][0-9 .-]{6,15}[0-9](?!\d)")
 
@@ -72,6 +80,33 @@ def is_placeholder(value: str) -> bool:
     return len(set(v)) == 1 and v[0] in "*x.-_"
 
 
+def join_continuations(text: str) -> str:
+    """Gabungkan baris lanjutan RouterOS agar nilai yang terpotong ikut terdeteksi."""
+    return _ROUTEROS_CONTINUATION.sub("", text)
+
+
+def logical_lines(text: str) -> list[tuple[int, str]]:
+    """Pasangan (nomor baris fisik awal, baris logis) dengan baris lanjutan RouterOS digabung."""
+    lines: list[tuple[int, str]] = []
+    pending: tuple[int, str] | None = None
+    for number, raw in enumerate(text.splitlines(), 1):
+        if pending is not None:
+            start, prefix = pending
+            if raw.startswith("    "):
+                raw = prefix + raw[4:]
+                number = start
+            else:
+                lines.append(pending)
+            pending = None
+        if raw.endswith("\\"):
+            pending = (number, raw[:-1])
+            continue
+        lines.append((number, raw))
+    if pending is not None:
+        lines.append(pending)
+    return lines
+
+
 def has_private_key(text: str) -> bool:
     return bool(_PRIVATE_KEY_BLOCK.search(text))
 
@@ -97,7 +132,7 @@ def find_secrets(text: str, min_length: int = 8) -> list[str]:
         found.append("token berformat dikenal")
     if _JWT.search(text):
         found.append("JWT")
-    for match in _AUTH_HEADER.finditer(text):
+    for match in (*_AUTH_HEADER.finditer(text), *_AUTH_INLINE.finditer(text)):
         if not is_placeholder(match.group("value").split()[-1]):
             found.append("header Authorization")
             break
@@ -112,6 +147,10 @@ def find_secrets(text: str, min_length: int = 8) -> list[str]:
             continue
         if len(value) >= min_length and not is_placeholder(value):
             found.append(f"assignment {match.group('key')}")
+            break
+    for match in _CLI_USER.finditer(text):
+        if len(match.group("value")) >= 4 and not is_placeholder(match.group("value")):
+            found.append("kredensial di argumen -u/--user")
             break
     if _CISCO_SECRET.search(text) or _SNMP_COMMUNITY.search(text):
         found.append("secret konfigurasi perangkat")
@@ -130,18 +169,21 @@ def redact(text: str) -> str:
         return f"{match.group('prefix')}{REDACTED}"
 
     def snmp(match: re.Match[str]) -> str:
-        prefix = match.group("prefix") or match.group("prefix2")
+        prefix = match.group("prefix") or match.group("prefix2") or match.group("prefix3")
         return f"{prefix}{REDACTED}"
 
     def phone(match: re.Match[str]) -> str:
         return "[phone-redacted]" if _phone_ok(match.group(0)) else match.group(0)
 
+    text = join_continuations(text)
     text = _PRIVATE_KEY.sub("[private-key-redacted]", text)
     text = _AUTH_HEADER.sub(prefixed, text)
+    text = _AUTH_INLINE.sub(lambda m: m.group(0) if is_placeholder(m.group("value")) else prefixed(m), text)
     text = _COOKIE.sub(prefixed, text)
     text = _JWT.sub("[jwt-redacted]", text)
     text = _KNOWN_TOKENS.sub("[token-redacted]", text)
     text = _URL_CREDS.sub(lambda m: f"{m.group('scheme')}{REDACTED}@", text)
+    text = _CLI_USER.sub(prefixed, text)
     text = _CISCO_SECRET.sub(prefixed, text)
     text = _SNMP_COMMUNITY.sub(snmp, text)
     text = _KEY_VALUE.sub(key_value, text)

@@ -68,3 +68,13 @@ def test_ignores_env_references_and_short_values(tmp_path: Path):
         'password = os.environ["DB_PASSWORD"]\ntoken: ${GITHUB_TOKEN}\npwd=1234\n', encoding="utf-8"
     )
     assert scan(tmp_path) == []
+
+
+def test_detects_secrets_in_routeros_export_sections(tmp_path: Path):
+    from test_redact import ROUTEROS_EXPORT
+
+    (tmp_path / "router.rsc").write_text(ROUTEROS_EXPORT, encoding="utf-8")
+    issues = scan(tmp_path)
+    assert any(item.startswith("router.rsc:3:") for item in issues), issues
+    assert any(item.startswith("router.rsc:6:") for item in issues), issues
+    assert any(item.startswith("router.rsc:8:") for item in issues), issues

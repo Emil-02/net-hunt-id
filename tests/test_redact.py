@@ -78,3 +78,48 @@ def test_redact_keeps_ips_versions_and_placeholders():
 def test_redact_is_idempotent():
     once = redact("api_key=abcdefghijklmnopqrstu admin@lab.internal")  # nh-allow-fake
     assert redact(once) == once
+
+
+ROUTEROS_EXPORT = (
+    "# 2026-12-01 05:50:31 by RouterOS 7.16.1\n"
+    "/interface wireguard\n"
+    "add listen-port=13231 mtu=1420 name=wg-lab private-key=\\\n"
+    '    "MO5koYbxHrA64gqHJwdP3u0fA9pZwBStaLxxYhGu+0o="\n'  # nh-allow-fake
+    "/ppp secret\n"
+    "add name=vpnuser password=PppS3cret!2026 service=l2tp\n"  # nh-allow-fake
+    "/snmp community\n"
+    "add addresses=::/0 name=K0munitasLab write-access=yes\n"  # nh-allow-fake
+)
+
+
+def test_redact_real_routeros_export_with_continuations():
+    result = redact(ROUTEROS_EXPORT)
+    for secret in ("MO5koYbx", "PppS3cret", "K0munitasLab"):  # nh-allow-fake
+        assert secret not in result, secret
+    assert "name=wg-lab private-key=[REDACTED]" in result
+    assert "write-access=yes" in result
+
+
+def test_logical_lines_joins_routeros_continuations():
+    from nh.redact import logical_lines
+
+    lines = logical_lines("a=\\\n    b\nc\nd=\\\n")
+    assert lines == [(1, "a=b"), (3, "c"), (4, "d=")]
+
+
+def test_redact_inline_authorization_and_prose_community():
+    text = (
+        "Header uji: Authorization: Basic YWRtaW46 lalu community SNMP name=K0munitasLab tetap tampil."  # nh-allow-fake
+    )
+    result = redact(text)
+    assert "YWRtaW46" not in result
+    assert "K0munitasLab" not in result  # nh-allow-fake
+    assert "Authorization: Basic [REDACTED]" in result
+    assert redact("Authorization: Bearer [REDACTED]") == "Authorization: [REDACTED]"
+
+
+def test_redact_cli_user_credentials_and_trailing_period():
+    result = redact("curl -u admin:S3cretLab http://127.0.0.1 dan community name=K0munitasLab.")  # nh-allow-fake
+    assert "S3cretLab" not in result and "-u admin:[REDACTED]" in result
+    assert result.endswith("name=[REDACTED].")
+    assert redact("curl -u admin: http://x") == "curl -u admin: http://x"

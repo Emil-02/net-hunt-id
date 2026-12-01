@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from .redact import find_secrets, has_private_key
+from .redact import find_secrets, has_private_key, logical_lines
 
 _SKIP_DIRS = {
     ".git",
@@ -141,10 +141,15 @@ def scan(root: Path) -> list[str]:
         if has_private_key(text) and "nh-allow-fake" not in text:
             issues.append(f"{rel}: berisi private key")
             continue
-        for number, line in enumerate(text.splitlines(), 1):
+        section = ""
+        for number, line in logical_lines(text):
             if "nh-allow-fake" in line:
                 continue
-            labels = find_secrets(line)
+            stripped = line.strip()
+            if stripped.startswith("/") and "=" not in stripped:
+                section = stripped  # header bagian export RouterOS, mis. "/snmp community"
+            context = f"{section} {stripped}" if section and stripped.startswith(("add ", "set ")) else line
+            labels = find_secrets(context)
             if labels:
                 issues.append(f"{rel}:{number}: kemungkinan secret ({labels[0]})")
     return issues
