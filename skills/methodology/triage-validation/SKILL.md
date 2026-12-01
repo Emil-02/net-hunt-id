@@ -19,6 +19,7 @@ Error aneh bukan bukti. Di jaringan, perubahan status link, ICMP yang hilang, at
 1. Ulangi dengan kondisi terkontrol: reset lab, satu variabel diubah, dua kali berhasil.
 2. Tanyakan: siapa yang bisa melakukan ini? Apa yang hilang/berubah? Apakah itu dampak yang diterima program?
 3. Untuk jaringan, bandingkan hasil dari dua titik pengamatan (mis. sebelum dan sesudah NAT) agar tahu apakah efeknya lokal atau lintas perangkat.
+   Port `open` di belakang port forward, NAT, load balancer, atau hypervisor bisa berarti perantaranya yang menerima TCP; buktikan di lapisan aplikasi (banner, handshake, respons protokol).
 4. Untuk SSRF/blind SSRF, minta callback OOB nyata (DNS/HTTP ke receiver yang kamu kontrol); jangan terima "error menyertakan URL".
 5. Untuk CVE, cocokkan versi, konfigurasi yang terdampak, dan prasyarat akses — bukan hanya banner.
 
@@ -40,6 +41,7 @@ Error aneh bukan bukti. Di jaringan, perubahan status link, ICMP yang hilang, at
 
 - Melaporkan versi rentan tanpa membuktikan konfigurasi terdampak aktif.
 - Mengira perubahan status HTTP = kerentanan.
+- Melaporkan port `open` hasil port forward padahal layanan di belakangnya sudah tidak menjawab.
 - Menyimpulkan SSRF dari delay DNS.
 
 ## English summary

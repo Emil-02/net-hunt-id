@@ -1,6 +1,7 @@
 # Scope — {{TARGET}}
 
 > Isi sebelum aktif menguji. Kosong = tidak ada yang boleh diuji.
+> Satu aset per baris (host, IP, CIDR, `*.domain`), keterangan setelahnya. Out-of-scope selalu menang, jadi jangan menulis "semua kecuali X".
 
 ## In scope
 

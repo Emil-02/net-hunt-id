@@ -19,8 +19,9 @@ Bukti yang bagus harus bisa direproduksi, tapi besarnya bisa membahayakan: HAR m
 1. Simpan bukti mentah hanya di `evidence/` (sudah di-gitignore oleh `nh init`).
 2. Catat perintah/asal data di `notes.md`: jam, host, akun yang dipakai (alias, bukan password).
 3. Sebelum berbagi, jalankan `nh report <finding.md>` — redaksi otomatis (best-effort) email, telepon Indonesia, cookie, header Authorization, JWT, token, dan secret konfigurasi perangkat. Tetap baca ulang manual.
-4. Untuk konfigurasi perangkat, hapus: community string, PSK/WPA key, private key WireGuard, API token, dan hash password sebelum ditempel di laporan.
-5. Jangan pernah menyertakan `*.pcap`, `*.har`, atau `.env` dalam commit.
+4. `/export` RouterOS v7 tanpa `show-sensitive` *tidak* sepenuhnya bersih: nama community SNMP tetap tampil. REST API (`/rest`) juga mengembalikan kunci dan password apa adanya.
+5. Untuk konfigurasi perangkat, hapus: community string, PSK/WPA key, private key WireGuard, API token, dan hash password sebelum ditempel di laporan.
+6. Jangan pernah menyertakan `*.pcap`, `*.har`, atau `.env` dalam commit.
 
 ## Bukti minimal
 

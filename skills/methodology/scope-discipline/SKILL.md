@@ -35,6 +35,7 @@ Kesalahan paling mahal dalam audit berizin bukan teknis, tapi menguji aset yang 
 - [ ] Wildcard hanya menurunkan satu level subdomain.
 - [ ] Subnet (mis. `192.168.88.0/25`) hanya in-scope bila seluruhnya tercakup aturan in-scope dan tidak overlap dengan out-of-scope.
 - [ ] Setiap baris out-of-scope terbaca oleh `nh scope show` (aturan tak terbaca = semua aset ditolak).
+- [ ] Tidak ada pengecualian di dalam satu baris (mis. `0.0.0.0/0 kecuali 127.0.0.1`): out-of-scope selalu menang, jadi tulis aturan out-of-scope yang sempit, bukan "semua kecuali".
 - [ ] Perubahan topologi (baru VPN/peer) membuat scope lama perlu ditinjau ulang.
 
 ## Kesalahan umum

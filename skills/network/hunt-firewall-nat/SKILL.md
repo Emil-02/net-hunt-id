@@ -23,6 +23,7 @@ NAT bukan firewall. Banyak jaringan merasa aman karena IPv4 di-NAT, padahal ada 
    - Perhatikan: aturan `accept` yang terlalu luas di atas `drop`, chain tanpa drop akhir, aturan dengan counter nol (mati) atau counter besar yang tak terduga, `dst-nat` ke host internal yang sudah tidak dipakai.
 3. **Verifikasi dari luar** (titik pandang yang diizinkan, catat IP pemindai):
    - `nmap -Pn -sS -p- --reason <ip-wan>` dan `nmap -Pn -sU --top-ports 50 <ip-wan>`.
+   - Untuk port hasil `dst-nat`/port forward, konfirmasi dengan `-sV` atau banner: perangkat perantara bisa menerima koneksi walaupun layanan tujuan tidak ada.
    - IPv6: `nmap -6 -Pn -sS --top-ports 1000 <ip6-host-internal>` — host LAN dengan alamat global bisa langsung terjangkau bila tidak ada filter forward IPv6.
 4. **UPnP:** `/ip upnp print` atau `upnpc -l` dari LAN; port mapping yang dibuat perangkat IoT/konsol sering membuka layanan ke internet tanpa disadari.
 5. **Egress:** dari zona IoT/tamu, uji keluarnya trafik ke listener yang kamu kontrol pada beberapa port (mis. 22, 53, 443, 8080). Egress tanpa batas memudahkan C2 dan exfiltrasi.

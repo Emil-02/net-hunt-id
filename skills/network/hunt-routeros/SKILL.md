@@ -21,16 +21,20 @@ RouterOS sering dipasang sebagai gateway kantor, RT/RW net, dan kampus. Masalah 
    - `nmap -Pn -sV -p 21,22,23,80,443,2000,8291,8728,8729 <ip>`
    - `nmap -Pn -sU -p 53,161,5678,20561 <ip>` (DNS, SNMP, MNDP, MAC-Telnet)
    - Catat layanan mana yang menjawab dari WAN. Di jaringan yang sehat, port manajemen tidak menjawab dari WAN.
+   - Status `open` saja tidak cukup bila ada port forward, NAT, atau proxy di depan router (mis. QEMU/GNS3 NAT): perangkat perantara bisa menerima TCP lebih dulu. Konfirmasi dengan identifikasi layanan (`-sV`) atau banner/handshake aplikasi.
 3. **Review konfigurasi** (read-only, dengan akun yang diberikan pemilik):
    - `/system resource print` dan `/system package print` → versi dan channel.
    - `/ip service print detail` → layanan aktif dan kolom `address` (pembatasan sumber).
    - `/user print detail`, `/user group print` → akun default, grup `full` yang tidak perlu.
+   - Akun `admin` tanpa password: CHR dan perangkat lama tanpa password acak di stiker menerima login kosong. Uji login kosong hanya pada perangkat milik sendiri/lab, sekali, tanpa brute force.
+   - REST API (RouterOS v7): layanan `www`/`www-ssl` juga melayani `/rest`. Dengan akun `full`, `GET /rest/...` mengembalikan nilai sensitif apa adanya (mis. `private-key` WireGuard, `password` PPP), jadi eksposur `www` = eksposur API konfigurasi penuh.
    - `/tool mac-server print`, `/tool mac-server mac-winbox print`, `/ip neighbor discovery-settings print` → harus dibatasi ke interface list LAN.
    - `/ip dns print` → `allow-remote-requests=yes` tanpa aturan input yang menolak port 53 dari WAN = open resolver.
    - `/ip proxy print`, `/ip socks print`, `/ip upnp print`, `/tool bandwidth-server print`.
-   - `/ip firewall filter print where chain=input` → apakah ada drop untuk semua yang tidak berasal dari LAN.
+   - `/ip firewall filter print where chain=input` → apakah ada drop untuk semua yang tidak berasal dari LAN. CHR tidak membawa konfigurasi firewall default seperti perangkat SOHO (`defconf`), jadi chain input bisa kosong sama sekali.
+   - `/interface list print` → apakah list `LAN`/`WAN` ada. CHR hanya punya list bawaan (`all`, `none`, `dynamic`, `static`).
    - `/system scheduler print detail`, `/system script print detail`, `/file print` → cari script asing, `fetch` ke host tidak dikenal, atau file `.rsc` yang tidak dikenali pemilik.
-   - `/export` (RouterOS v7 menyembunyikan data sensitif secara default; jangan pakai `show-sensitive` kecuali diminta dan simpan hasilnya hanya di `evidence/`).
+   - `/export` → RouterOS v7 menyembunyikan password dan kunci secara default, **tetapi nama community SNMP tetap tampil** (dan itulah secret-nya pada v1/v2c). `show-sensitive` menampilkan sisanya; pakai hanya bila diminta dan simpan hanya di `evidence/`. Baris panjang dipecah dengan `\` + baris lanjutan; `nh report` dan `nh check` sudah menggabungkannya.
 4. **Versi vs advisory.** Cocokkan versi dengan advisory resmi MikroTik dan basis data CVE. Contoh historis yang sering relevan pada perangkat lama: CVE-2018-14847 (pembacaan file lewat Winbox, versi lama 6.x) dan CVE-2023-30799 (eskalasi admin → super-admin). Cek rentang versi yang tepat di advisory; jangan menyimpulkan dari banner saja.
 5. **Lab dulu.** Uji coba apa pun yang mengubah konfigurasi atau berpotensi mengganggu dilakukan di CHR (GNS3) dengan versi yang sama, bukan di router produksi.
 
@@ -50,20 +54,43 @@ RouterOS sering dipasang sebagai gateway kantor, RT/RW net, dan kampus. Masalah 
 ## Kesalahan umum
 
 - Melaporkan port 8291 terbuka padahal hanya dari LAN manajemen.
+- Menganggap port `open` di belakang port forward/NAT sebagai layanan router yang hidup, tanpa identifikasi layanan.
+- Lupa bahwa `www` di v7 juga berarti REST API.
 - Menganggap versi lama otomatis rentan tanpa cek apakah fitur terkait aktif.
 - Menyalin `/export` lengkap ke laporan (bocor PSK, secret PPP, private key WireGuard).
 
 ## Perbaikan
 
-- `/ip service set [find] address=<subnet-manajemen>`; matikan layanan yang tidak dipakai (`telnet`, `ftp`, `www`, `api`).
-- Aturan input: terima established/related dan dari interface list LAN, lalu drop sisanya.
-- `/tool mac-server set allowed-interface-list=LAN`, `/tool mac-server mac-winbox set allowed-interface-list=LAN`, `/ip neighbor discovery-settings set discover-interface-list=LAN`.
+Urutan berikut sudah diuji pada CHR 7.16.1 (sesuaikan nama interface dan subnet manajemen; jalankan dari konsol/serial agar tidak terkunci):
+
+```routeros
+/user set admin password=<password-kuat>
+/interface list add name=LAN
+/interface list add name=WAN
+/interface list member add list=WAN interface=ether1
+/interface list member add list=LAN interface=<bridge-lan>
+/ip service set [find] address=<subnet-manajemen>
+/ip service disable telnet,ftp,www,api,api-ssl,winbox
+/tool mac-server set allowed-interface-list=LAN
+/tool mac-server mac-winbox set allowed-interface-list=LAN
+/ip neighbor discovery-settings set discover-interface-list=LAN
+/tool bandwidth-server set enabled=no
+/ip firewall filter
+add chain=input action=accept connection-state=established,related,untracked
+add chain=input action=drop connection-state=invalid
+add chain=input action=accept protocol=icmp
+add chain=input action=accept protocol=tcp dst-port=22 src-address=<subnet-manajemen>
+add chain=input action=accept in-interface-list=LAN
+add chain=input action=drop
+```
+
+- Verifikasi ulang dari titik pandang yang sama: hanya layanan manajemen yang diizinkan yang teridentifikasi.
 - Upgrade ke channel stable/long-term terbaru, ganti password semua akun, hapus script/scheduler asing.
 - Matikan `allow-remote-requests` atau blok port 53 dari WAN.
 
 ## English summary
 
-Authorized RouterOS audit: map management services from the WAN, review config read-only, match version to official advisories, and check for persistence artifacts. Reproduce disruptive tests only in a CHR lab.
+Authorized RouterOS audit: map management services from the WAN (confirm with service detection when NAT/port forwards sit in front), review config read-only, remember that v7 `www` also exposes the REST API and that `/export` still shows SNMP community names, match version to official advisories, and check for persistence artifacts. The remediation block was tested on CHR 7.16.1.
 
 ## Sumber
 

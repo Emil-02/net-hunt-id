@@ -24,7 +24,7 @@ SNMP v1/v2c mengirim community string dalam teks biasa dan sering dibiarkan `pub
    - Batasi walk ke subtree yang relevan, mis. `snmpwalk -v2c -c <community> <ip> 1.3.6.1.2.1.2.2.1.2` (nama interface). Hindari walk penuh pada perangkat lemah.
 4. **Akses tulis.** Jangan mengubah nilai produksi. Bila izin eksplisit ada, buktikan dengan menulis ulang nilai yang sama pada OID yang aman (mis. `sysLocation`): baca dulu, `snmpset` dengan nilai identik, baca lagi.
 5. **Review konfigurasi:**
-   - MikroTik: `/snmp print`, `/snmp community print detail` → `addresses` (default terbuka), `write-access`, `security`, `authentication-protocol`, `encryption-protocol`.
+   - MikroTik: `/snmp print`, `/snmp community print detail` → `addresses` (default `::/0`, artinya semua sumber), `write-access`, `security`, `authentication-protocol`, `encryption-protocol`. Community `public` tetap ada walaupun `/snmp` sedang `enabled=no`; begitu SNMP diaktifkan, community itu langsung berlaku.
    - Cisco: `show running-config | include snmp-server` (diredaksi), `show snmp user`.
 6. **Eksposur:** apakah 161/udp menjawab dari WAN atau dari VLAN tamu.
 
@@ -42,7 +42,7 @@ SNMP v1/v2c mengirim community string dalam teks biasa dan sering dibiarkan `pub
 
 ## Kesalahan umum
 
-- Mencantumkan community string asli di laporan.
+- Mencantumkan community string asli di laporan. Ingat: `/export` RouterOS v7 tetap menampilkan nama community walaupun data sensitif lain disembunyikan.
 - Menyimpulkan RW dari konfigurasi tanpa membuktikan sumber yang diizinkan.
 - Melupakan trap receiver yang mengirim community ke host lain.
 
