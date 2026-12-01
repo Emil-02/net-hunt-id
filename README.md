@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/Emil-02/net-hunt-id/actions/workflows/ci.yml/badge.svg)](https://github.com/Emil-02/net-hunt-id/actions/workflows/ci.yml)
 
-**Status:** v0.2 — 15 skill (4 metodologi, 7 jaringan, 4 web), 5 slash command, dan CLI `nh`. Lihat [katalog skill](docs/skills.md) dan [CHANGELOG](CHANGELOG.md).
+**Status:** v0.2 — 15 skill (4 metodologi, 7 jaringan, 4 web), 5 slash command, dan CLI `nh`. Lihat [katalog skill](docs/skills.md), [CHANGELOG](CHANGELOG.md), dan [contoh engagement lab CHR](examples/lab-chr-01/README.md) yang diuji end-to-end.
 
 ## Kenapa ini ada
 

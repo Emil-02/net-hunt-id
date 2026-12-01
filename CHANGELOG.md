@@ -1,5 +1,16 @@
 # Changelog
 
+## Belum dirilis
+
+### Ditambahkan
+
+- Contoh engagement `examples/lab-chr-01` yang diuji end-to-end pada MikroTik CHR 7.16.1 terisolasi, termasuk `run-chr.sh`.
+
+### Diperbaiki
+
+- Redaksi/preflight menangani baris lanjutan `/export` RouterOS (private key WireGuard), community SNMP di bawah header bagian, `Authorization:` di tengah kalimat, `community ... name=` di prosa, dan `curl -u user:pass`.
+- Skill `hunt-routeros`, `hunt-snmp`, `hunt-firewall-nat`, `triage-validation`, `evidence-hygiene`, dan `scope-discipline` diperbarui dari hasil lab.
+
 ## 0.2.0
 
 ### Ditambahkan

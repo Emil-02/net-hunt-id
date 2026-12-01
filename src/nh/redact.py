@@ -49,7 +49,7 @@ _SNMP_COMMUNITY = re.compile(
     r"|(?P<prefix2>/snmp\s+community\s+(?:add|set)\b[^\n]*?\bname=)(?P<value2>\"[^\"]*\"|\S+)"
     r"|(?P<prefix3>\bcommunity\b[^\n]*?\bname=)(?P<value3>\"[^\"]*\"|[^\s,;`]*[^\s,;`.])"
 )
-_CLI_USER = re.compile(r"(?P<prefix>(?<!\S)(?:-u|--user)[ =]['\"]?[^\s:'\"]+:)(?P<value>[^\s'\"]+)")
+_CLI_USER = re.compile(r"(?P<prefix>(?<!\S)(?:-u|--user)[ =]['\"]?[^\s:'\"]+:)(?P<value>[^\s'\"`]+)")
 _EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 _PHONE = re.compile(r"(?<![\w.+])(?:\+62|\b62|\b0)[ .-]?8[0-9][0-9 .-]{6,15}[0-9](?!\d)")
 
@@ -67,6 +67,12 @@ _PLACEHOLDERS = {
     "true",
     "false",
     "xxxxxxxxxxxxxxxx",
+    "pass",
+    "password",
+    "secret",
+    "token",
+    "user",
+    "username",
 }
 
 
