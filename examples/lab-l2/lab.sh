@@ -57,7 +57,11 @@ inner() {
   done
   local kvm=()
   [ -w /dev/kvm ] && kvm=(-enable-kvm)
-  trap 'kill $(cat "$work"/{pc10,iot20,rogue}.pid 2>/dev/null) 2>/dev/null || true' EXIT
+  local node_pids
+  node_pids="$(cat "$work"/{pc10,iot20,rogue}.pid | tr '\n' ' ')"
+  # Ekspansi sekarang: saat EXIT, variabel lokal fungsi ini sudah tidak ada.
+  # shellcheck disable=SC2064
+  trap "kill $node_pids 2>/dev/null || true" EXIT INT TERM
   qemu-system-x86_64 "${kvm[@]}" -m 256 -smp 1 -display none \
     -drive "file=$work/chr-overlay.qcow2,if=virtio,format=qcow2" \
     -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:12222-:22,hostfwd=tcp:127.0.0.1:18080-:80" \
@@ -107,7 +111,10 @@ case "$cmd" in
     ;;
   down)
     work="$(workdir "${1:-}")"
-    kill "$(cat "$work/qemu.pid")" 2>/dev/null || true
+    for f in qemu pc10 iot20 rogue; do
+      pid="$(cat "$work/$f.pid" 2>/dev/null || true)"
+      [ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+    done
     ;;
   *)
     sed -n '2,17p' "$0"

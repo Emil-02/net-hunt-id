@@ -4,7 +4,9 @@
 
 - Lab L2 tanpa root (`examples/lab-l2`): CHR sebagai switch/router dengan tiga klien network namespace untuk menguji VLAN dan DHCP.
 - `hunt-vlan-trunk`: default port RouterOS 7.16 (`frame-types=admit-all`), port tagged yang diam-diam jadi trunk, serta perbaikan `frame-types` dan firewall antar-VLAN yang sudah diuji.
-- `hunt-dhcp-snooping`: syarat alamat IP untuk `broadcast-dhcp-discover` dan lease normal bukan bukti tidak ada server lain.
+- `hunt-dhcp-snooping`: syarat alamat IP untuk `broadcast-dhcp-discover`, lease normal bukan bukti tidak ada server lain, perilaku snooping RouterOS (port untrusted tidak menerima DISCOVER), dan `/ip dhcp-server alert` yang dibuat disabled secara default.
+- `hunt-mqtt-iot`: `mqtt-subscribe` menampilkan payload, penolakan ACL Mosquitto bersifat diam, dan contoh konfigurasi perbaikan yang sudah diuji.
+- `lab.sh down` kini mematikan semua node; sebelumnya node namespace tertinggal setelah lab berhenti.
 - `hunt-snmp`, `hunt-firewall-nat`, `hunt-vpn-ipsec-wireguard` diperbarui dari uji lab CHR; `run-chr.sh` memakai network namespace agar UDP bisa diuji.
 - Redaksi community SNMP di output `print`/REST dan password SNMPv3; nilai `<...>` dianggap placeholder.
 

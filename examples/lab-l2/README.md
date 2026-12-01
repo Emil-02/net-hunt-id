@@ -1,6 +1,6 @@
 # Lab L2: VLAN dan DHCP dengan MikroTik CHR
 
-Topologi multi-perangkat tanpa root untuk menguji skill `hunt-vlan-trunk` dan `hunt-dhcp-snooping`. CHR berperan sebagai switch/router, sedangkan klien adalah *network namespace* Linux. Semua berjalan di user namespace tanpa akses internet, dan image CHR asli tidak diubah (overlay qcow2).
+Topologi multi-perangkat tanpa root untuk menguji skill `hunt-vlan-trunk`, `hunt-dhcp-snooping`, dan `hunt-mqtt-iot`. CHR berperan sebagai switch/router, sedangkan klien adalah *network namespace* Linux. Semua berjalan di user namespace tanpa akses internet, dan image CHR asli tidak diubah (overlay qcow2).
 
 ```text
 pc10  ── ether2 (akses VLAN10) ┐
@@ -39,10 +39,29 @@ Uji dari port akses `rogue` (VLAN10): buat sub-interface bertag VLAN20, minta DH
 
 Routing antar-VLAN: tanpa firewall, `pc10` (VLAN10) bisa menjangkau port layanan di `iot20` (VLAN20). Setelah firewall default-deny dari skill diterapkan, port itu `filtered` dan counter aturan drop naik, sementara gateway sendiri tetap terjangkau.
 
-## Hasil uji `hunt-dhcp-snooping` (sebagian)
+## Hasil uji `hunt-dhcp-snooping`
 
-- Langkah inventaris (`nmap --script broadcast-dhcp-discover`) menampilkan **dua** `Server Identifier` di VLAN10 ketika ada server DHCP kedua di port akses, lengkap dengan gateway dan DNS yang ditawarkan masing-masing.
-- Script butuh alamat IP di interface.
-- Lease klien selalu dari server resmi (tercepat), sehingga satu lease normal bukan bukti tidak ada server lain.
+- Langkah inventaris (`nmap --script broadcast-dhcp-discover`) menampilkan **dua** `Server Identifier` di VLAN10 ketika ada server DHCP kedua di port akses, lengkap dengan gateway dan DNS yang ditawarkan masing-masing. Script butuh alamat IP di interface.
+- Lease klien tetap dari server resmi (tercepat), sehingga satu lease normal bukan bukti tidak ada server lain.
 
-Belum diuji: pengaktifan `dhcp-snooping` + port trusted di CHR dan efeknya pada tawaran dari port untrusted, serta skill `hunt-mqtt-iot`.
+| Kondisi | Server terlihat | DHCP klien VLAN10/VLAN20 |
+| --- | --- | --- |
+| Snooping mati | 2 | Normal |
+| `dhcp-snooping=yes`, semua port akses untrusted | **1** (server kedua tidak menerima DISCOVER sama sekali) | Normal |
+| Port server kedua keliru di-set `trusted=yes` | 2 | Normal |
+| `/ip dhcp-server alert` (setelah `disabled=no`) | Log: `discovered unknown dhcp server, mac ..., ip 10.10.0.66` | — |
+
+## Hasil uji `hunt-mqtt-iot`
+
+Broker Mosquitto 2.1.2 di `iot20` (VLAN20), diuji dari `pc10` (VLAN10) tanpa firewall antar-VLAN.
+
+| Langkah | Konfigurasi lemah (`allow_anonymous true`) | Setelah perbaikan dari skill |
+| --- | --- | --- |
+| `nmap -sV` | `mosquitto version 2.1.2` | — |
+| `$SYS/broker/version` anonim | Terbaca | Ditolak |
+| `#` anonim (`-C 20 -W 5`) | Topik *retained* terlihat, termasuk topik perintah | Ditolak |
+| `nmap --script mqtt-subscribe` | Menampilkan **payload** tiap topik | — |
+| Akun A baca/tulis topik akun B | — | Ditolak, tanpa pesan error (diam) |
+| Password salah | — | Ditolak |
+
+Catatan lab: jalankan nmap dengan `-n` di dalam namespace; tanpa itu nmap menunggu resolver DNS host yang tidak terjangkau.

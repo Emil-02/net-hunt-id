@@ -25,6 +25,7 @@ Siapa pun yang bisa menjawab DHCP lebih cepat dari server resmi bisa menentukan 
 2. **Review konfigurasi** (read-only):
    - Cisco: `show ip dhcp snooping`, `show ip dhcp snooping binding`, `show ip arp inspection`, `show ip verify source`.
    - MikroTik: `/interface bridge print detail` (`dhcp-snooping`, `add-dhcp-option82`), `/interface bridge port print detail` (kolom `trusted`), `/ip dhcp-server alert print`.
+     Perilaku yang terverifikasi di CHR 7.16.1: dengan snooping aktif, permintaan DHCP klien hanya diteruskan ke port trusted, sehingga server di port untrusted bahkan tidak menerima DISCOVER. Server DHCP milik router sendiri (di interface bridge/VLAN) tetap melayani walaupun tidak ada port yang trusted. Satu port akses yang keliru di-set `trusted=yes` langsung membuat server di port itu terlihat lagi.
    - Pastikan hanya uplink ke server DHCP resmi yang trusted.
 3. **Uji rogue DHCP hanya di lab terisolasi.** Contoh di segmen GNS3:
    `sudo dnsmasq --no-daemon --port=0 --interface=eth1 --dhcp-range=10.99.0.50,10.99.0.60,2m`
@@ -48,11 +49,19 @@ Siapa pun yang bisa menjawab DHCP lebih cepat dari server resmi bisa menentukan 
 - Lupa mematikan dnsmasq lab dan ikut menjawab klien lain.
 - Menganggap snooping aktif hanya karena perintah global ada, padahal VLAN-nya tidak diaktifkan (`ip dhcp snooping vlan <id>`).
 - Mengabaikan IPv6: klien dual-stack bisa menerima RA palsu walaupun DHCPv4 terlindungi.
+- Menandai port akses sebagai `trusted` "sementara" lalu lupa mengembalikannya.
+- Membuat `/ip dhcp-server alert` tanpa `disabled=no`, sehingga deteksi tidak pernah aktif.
 
 ## Perbaikan
 
 - Cisco: `ip dhcp snooping`, `ip dhcp snooping vlan <id>`, `ip dhcp snooping trust` hanya di uplink, `ip dhcp snooping limit rate <n>` di port akses, lalu `ip arp inspection vlan <id>` dan `ip verify source`.
-- MikroTik: `/interface bridge set <br> dhcp-snooping=yes`, tandai uplink `trusted=yes`, aktifkan `/ip dhcp-server alert` untuk deteksi.
+- MikroTik: `/interface bridge set <br> dhcp-snooping=yes`, tandai uplink `trusted=yes`, aktifkan `/ip dhcp-server alert` untuk deteksi. Diuji di CHR 7.16.1: setelah snooping aktif, `broadcast-dhcp-discover` hanya melihat server resmi dan DHCP klien tetap normal.
+  ```routeros
+  /interface bridge set bridge1 dhcp-snooping=yes
+  /interface bridge port set [find interface=<uplink-ke-server-dhcp>] trusted=yes
+  /ip dhcp-server alert add interface=<vlan> alert-timeout=1h on-alert=":log warning dhcp-server-tak-dikenal" disabled=no
+  ```
+  Entri `/ip dhcp-server alert` dibuat **disabled** bila `disabled=no` tidak ditulis. Setelah aktif, router mencatat `discovered unknown dhcp server, mac ..., ip ...` di log.
 - IPv6: RA guard di switch atau matikan IPv6 di segmen yang tidak membutuhkannya.
 
 ## English summary
