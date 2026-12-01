@@ -93,10 +93,10 @@ docs/skills.md                      # katalog (dibuat oleh `nh skills list --mar
 
 | Proyek | Hubungan |
 | --- | --- |
-| [`flowguard`](https://github.com/Emil-02/flowguard) | Sensor flow; hasil audit jaringan bisa jadi baseline alert |
+| `flowguard` (private) | Sensor flow; hasil audit jaringan bisa jadi baseline alert |
 | [`netsec-lab`](https://github.com/Emil-02/netsec-lab) | Visualisasi topologi untuk menjelaskan temuan |
-| [`iot-flow-ids-lab`](https://github.com/Emil-02/iot-flow-ids-lab) | Testbed GNS3 + tangkapan trafik untuk verifikasi |
-| `jaga`, `leakboy`, `sensor` | Preflight secret/PII sebelum apa pun di-commit |
+| `iot-flow-ids-lab` (private) | Testbed GNS3 + tangkapan trafik untuk verifikasi |
+| [`jaga`](https://github.com/Emil-02/jaga), [`leakboy`](https://github.com/Emil-02/leakboy), [`sensor`](https://github.com/Emil-02/sensor) | Preflight secret/PII sebelum apa pun di-commit |
 
 ## Izin & etika
 
