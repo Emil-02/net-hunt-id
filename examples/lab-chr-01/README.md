@@ -6,9 +6,10 @@ Uji end-to-end `net-hunt-id` pada MikroTik CHR 7.16.1 yang berjalan terisolasi d
 
 ```bash
 # 1. Jalankan CHR (image asli tidak diubah; pakai overlay)
-bash examples/lab-chr-01/run-chr.sh ~/chr-7.16.1.img
+bash examples/lab-chr-01/run-chr.sh ~/chr-7.16.1.img .lab-runs/chr
 
-# 2. Di terminal lain
+# 2. Di terminal lain: masuk ke jaringan lab (tanpa internet, port VM ada di 127.0.0.1)
+bash examples/lab-chr-01/run-chr.sh shell .lab-runs/chr
 nh init lab-chr-01
 cp examples/lab-chr-01/scope.md engagements/lab-chr-01/scope.md
 cd engagements/lab-chr-01
@@ -16,6 +17,8 @@ nh scope check 127.0.0.1
 nmap -Pn -sV -p 12222,18291,18728,18080,18021,18023,18729,18000 127.0.0.1 -oN evidence/nmap-tcp.txt
 curl -u admin: http://127.0.0.1:18080/rest/system/resource
 ```
+
+Secara default VM berjalan di *network namespace* tanpa root (`unshare`): tidak ada akses internet, port VM tidak terbuka di host, dan TCP maupun UDP (SNMP, DNS, IKE) bisa diuji dari `run-chr.sh shell`. Di dalam shell itu, `ssh` perlu `-F none` karena berkas config sistem terlihat dimiliki `nobody`. Mode lama (`ISOLATE=restrict`) membuka port langsung di 127.0.0.1 host, tetapi hanya TCP yang bekerja karena slirp membuang balasan UDP saat `restrict=on`.
 
 Lalu ikuti skill `hunt-routeros`: review konfigurasi read-only, tulis temuan di `findings/`, terapkan blok perbaikan, ulangi scan, dan buat laporan dengan `nh report`.
 
@@ -30,11 +33,26 @@ Lalu ikuti skill `hunt-routeros`: review konfigurasi read-only, tulis temuan di 
 | Scan ulang | Hanya SSH manajemen yang teridentifikasi; REST API timeout |
 | `nh report` | Draf [laporan-id.md](laporan-id.md) |
 
+## Uji lanjutan: `hunt-snmp`
+
+| Langkah skill | Hasil di CHR 7.16.1 |
+| --- | --- |
+| `nmap --script snmp-info` di port non-standar | Script tidak berjalan; `-sV` biasa `open\|filtered`. Hanya `-sV --version-all` atau `snmpget` yang mengidentifikasi SNMP |
+| Daftar community pendek | `public` menjawab; community salah **tidak dijawab** (diam, bukan error) |
+| Baca sysDescr/sysName, ifDescr, ipAdEntAddr | Terbaca dengan `public` |
+| Bukti RW (tulis ulang nilai sama) | Berhasil dengan community RW; `public` ditolak `readOnly` |
+| SNMPv3 | `authPriv` berhasil; user tak dikenal dijawab `Unknown user name` |
+| `/snmp community print detail` dan REST | **Menampilkan password SNMPv3 tanpa disamarkan** (`/export` menyembunyikannya) |
+| Perbaikan | Community default tidak bisa dihapus (hanya disable); SHA-2 belum didukung, pakai SHA1+AES; `addresses=` membatasi sumber |
+
 ## Yang diperbaiki di repo berkat lab ini
 
 - `nh report`/`nh check` melewatkan `private-key` WireGuard yang dipecah dengan baris lanjutan `\` di `/export`.
 - `nh check` belum membaca community SNMP di bawah header `/snmp community`.
 - Redaksi belum menangani `Authorization:` di tengah kalimat, `community ... name=` di prosa, dan `curl -u user:pass`.
+- Redaksi menyamarkan nama community di output `print` dan JSON REST, serta password SNMPv3 dari `print detail`; nilai `<...>` di dokumentasi tidak lagi dianggap secret.
+- `run-chr.sh` kini memakai network namespace agar UDP bisa diuji tanpa membuka port di host.
+- Skill `hunt-snmp` kini mencakup batasan nmap di port non-standar, agen yang diam terhadap community salah, enumerasi user v3, kebocoran password v3 lewat `print detail`/REST, serta perbaikan yang sudah diuji.
 - Skill `hunt-routeros` kini mencakup REST API, akun admin kosong di CHR, ketiadaan firewall/interface list default di CHR, community di `/export`, dan validasi port `open` di belakang NAT.
 
 Berkas: [scope.md](scope.md), [notes.md](notes.md), [finding](findings/finding-01-default-mgmt-exposure.md), [laporan](laporan-id.md), [run-chr.sh](run-chr.sh).

@@ -49,6 +49,12 @@ _SNMP_COMMUNITY = re.compile(
     r"|(?P<prefix2>/snmp\s+community\s+(?:add|set)\b[^\n]*?\bname=)(?P<value2>\"[^\"]*\"|\S+)"
     r"|(?P<prefix3>\bcommunity\b[^\n]*?\bname=)(?P<value3>\"[^\"]*\"|[^\s,;`]*[^\s,;`.])"
 )
+# Record community SNMP di luar /export: baris `print` RouterOS atau objek JSON REST
+# yang memuat read-access/write-access. Nilai `name` di record itu adalah community-nya.
+_COMMUNITY_RECORD = re.compile(
+    r"\{[^{}]*\"(?:read|write)-access\"[^{}]*\}|^[^\n]*\b(?:read|write)-access=[^\n]*$", re.M
+)
+_RECORD_NAME = re.compile(r"(?P<prefix>\"name\"\s*:\s*\"|\bname=\"?)(?P<value>[^\"\s,}]+)")
 _CLI_USER = re.compile(r"(?P<prefix>(?<!\S)(?:-u|--user)[ =]['\"]?[^\s:'\"]+:)(?P<value>[^\s'\"`]+)")
 _EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 _PHONE = re.compile(r"(?<![\w.+])(?:\+62|\b62|\b0)[ .-]?8[0-9][0-9 .-]{6,15}[0-9](?!\d)")
@@ -73,11 +79,23 @@ _PLACEHOLDERS = {
     "token",
     "user",
     "username",
+    "community",
 }
+
+
+def _is_literal_placeholder(value: str) -> bool:
+    """Placeholder dokumentasi saja (<...> atau kata umum); `$...` tetap dianggap nilai (hash Cisco)."""
+    raw = value.strip("\"'")
+    if len(raw) > 2 and raw[0] == "<" and raw[-1] == ">":
+        return True
+    return raw.lower() in _PLACEHOLDERS or raw.lower().endswith("-redacted") or raw == REDACTED
 
 
 def is_placeholder(value: str) -> bool:
     """True for values that are obviously not real secrets."""
+    raw = value.strip("\"'")
+    if len(raw) > 2 and raw[0] == "<" and raw[-1] == ">":
+        return True  # konvensi dokumentasi, mis. <password-kuat>
     v = value.strip("\"'[]<>{}()").lower()
     if v in _PLACEHOLDERS or v.endswith("-redacted"):
         return True
@@ -158,8 +176,19 @@ def find_secrets(text: str, min_length: int = 8) -> list[str]:
         if len(match.group("value")) >= 4 and not is_placeholder(match.group("value")):
             found.append("kredensial di argumen -u/--user")
             break
-    if _CISCO_SECRET.search(text) or _SNMP_COMMUNITY.search(text):
+    device_secrets = (
+        m.group("value") or m.group("value2") or m.group("value3") or "" for m in _SNMP_COMMUNITY.finditer(text)
+    )
+    if any(not _is_literal_placeholder(m.group("value")) for m in _CISCO_SECRET.finditer(text)) or any(
+        not _is_literal_placeholder(v) for v in device_secrets
+    ):
         found.append("secret konfigurasi perangkat")
+    elif any(
+        not is_placeholder(m.group("value"))
+        for record in _COMMUNITY_RECORD.finditer(text)
+        for m in _RECORD_NAME.finditer(record.group(0))
+    ):
+        found.append("community SNMP")
     return found
 
 
@@ -176,7 +205,8 @@ def redact(text: str) -> str:
 
     def snmp(match: re.Match[str]) -> str:
         prefix = match.group("prefix") or match.group("prefix2") or match.group("prefix3")
-        return f"{prefix}{REDACTED}"
+        value = match.group("value") or match.group("value2") or match.group("value3") or ""
+        return match.group(0) if _is_literal_placeholder(value) else f"{prefix}{REDACTED}"
 
     def phone(match: re.Match[str]) -> str:
         return "[phone-redacted]" if _phone_ok(match.group(0)) else match.group(0)
@@ -190,8 +220,11 @@ def redact(text: str) -> str:
     text = _KNOWN_TOKENS.sub("[token-redacted]", text)
     text = _URL_CREDS.sub(lambda m: f"{m.group('scheme')}{REDACTED}@", text)
     text = _CLI_USER.sub(prefixed, text)
-    text = _CISCO_SECRET.sub(prefixed, text)
+    text = _CISCO_SECRET.sub(lambda m: m.group(0) if _is_literal_placeholder(m.group("value")) else prefixed(m), text)
     text = _SNMP_COMMUNITY.sub(snmp, text)
+    text = _COMMUNITY_RECORD.sub(
+        lambda r: _RECORD_NAME.sub(lambda m: f"{m.group('prefix')}{REDACTED}", r.group(0)), text
+    )
     text = _KEY_VALUE.sub(key_value, text)
     text = _EMAIL.sub("[email-redacted]", text)
     text = _PHONE.sub(phone, text)

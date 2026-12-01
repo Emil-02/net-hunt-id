@@ -123,3 +123,35 @@ def test_redact_cli_user_credentials_and_trailing_period():
     assert "S3cretLab" not in result and "-u admin:[REDACTED]" in result
     assert result.endswith("name=[REDACTED].")
     assert redact("curl -u admin: http://x") == "curl -u admin: http://x"
+
+
+def test_redact_community_records_from_print_and_rest():
+    printed = (
+        ' 0 *  name="public" addresses=::/0 security=none read-access=yes\n'  # nh-allow-fake
+        "      write-access=no\n"
+        ' 1    name="RwLab2026" addresses=::/0 security=none read-access=yes write-access=yes\n'  # nh-allow-fake
+    )
+    rest = '[{"addresses":"::/0","name":"RwLab2026","read-access":"true","write-access":"true"}]'  # nh-allow-fake
+    for text in (printed, rest):
+        result = redact(text)
+        assert "RwLab2026" not in result  # nh-allow-fake
+        assert "public" not in result
+    assert redact('[{"name":"ether1","running":"true"}]') == '[{"name":"ether1","running":"true"}]'
+
+
+def test_redact_snmpv3_passwords_from_print_detail():
+    text = (
+        ' 0    name="v3user" addresses=::/0 security=private read-access=yes\n'  # nh-allow-fake
+        '      authentication-password="AuthLab2026" encryption-password="PrivLab2026"\n'  # nh-allow-fake
+    )
+    result = redact(text)
+    assert "AuthLab2026" not in result and "PrivLab2026" not in result  # nh-allow-fake
+
+
+def test_angle_bracket_values_are_placeholders():
+    from nh.redact import find_secrets
+
+    doc = "/snmp community add name=<user-v3> authentication-password=<auth> encryption-password=<priv>"
+    assert find_secrets(doc) == []
+    assert redact(doc) == doc
+    assert find_secrets("/snmp community add name=RealComm2026")  # nh-allow-fake
