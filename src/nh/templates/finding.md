@@ -2,7 +2,7 @@
 
 **Aset:** [host/IP dari scope]
 **Kelas:** [mis. RouterOS / SSRF / IDOR]
-**Status:** draf — belum tervalidi
+**Status:** draf — belum tervalidasi
 
 ## Ringkasan
 
