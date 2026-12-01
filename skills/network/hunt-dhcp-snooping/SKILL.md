@@ -1,0 +1,63 @@
+---
+name: hunt-dhcp-snooping
+description: Audit perlindungan DHCP dan layer-2 yang berizin — DHCP snooping, port trusted, rogue DHCP, rate limit, Dynamic ARP Inspection, dan RA guard IPv6. Pakai saat menilai apakah klien di LAN bisa dialihkan ke gateway/DNS palsu.
+license: MIT
+metadata:
+  author: Emil Rahmat
+  category: network
+  version: "0.1"
+---
+
+# Audit DHCP Snooping & Layer-2
+
+## Konteks
+
+Siapa pun yang bisa menjawab DHCP lebih cepat dari server resmi bisa menentukan gateway dan DNS korban. DHCP snooping memblokir offer dari port yang tidak trusted; DAI dan IP source guard memakai tabel binding snooping untuk menolak ARP/IP palsu. Di IPv6, peran serupa dimainkan Router Advertisement, sehingga RA guard sama pentingnya.
+
+## Pemeriksaan
+
+1. **Inventaris server DHCP** (pasif/ringan):
+   - `sudo nmap --script broadcast-dhcp-discover -e eth0` → daftar server yang menjawab. Lebih dari satu server tak terduga = temuan awal.
+   - `sudo tcpdump -ni eth0 -vvv 'udp port 67 or udp port 68'` selama beberapa menit.
+   - IPv6: `sudo tcpdump -ni eth0 'icmp6 and ip6[40] == 134'` untuk melihat RA dari router yang tidak dikenal.
+2. **Review konfigurasi** (read-only):
+   - Cisco: `show ip dhcp snooping`, `show ip dhcp snooping binding`, `show ip arp inspection`, `show ip verify source`.
+   - MikroTik: `/interface bridge print detail` (`dhcp-snooping`, `add-dhcp-option82`), `/interface bridge port print detail` (kolom `trusted`), `/ip dhcp-server alert print`.
+   - Pastikan hanya uplink ke server DHCP resmi yang trusted.
+3. **Uji rogue DHCP hanya di lab terisolasi.** Contoh di segmen GNS3:
+   `sudo dnsmasq --no-daemon --port=0 --interface=eth1 --dhcp-range=10.99.0.50,10.99.0.60,2m`
+   Lalu perbarui lease di klien uji. Dengan snooping aktif, offer dari port untrusted harus dibuang dan tercatat di log/counter switch.
+4. **Starvation dan ARP spoofing** adalah pengujian yang mengganggu ketersediaan; hanya di lab dan hanya bila tercantum di scope.
+
+## Bukti minimal
+
+- Daftar server DHCP yang terdeteksi (MAC/IP diredaksi bila milik pihak lain).
+- Konfigurasi port trusted/untrusted.
+- Di lab: lease klien uji yang menunjukkan gateway/DNS dari server rogue, atau log drop bila perlindungan bekerja.
+
+## Gate validasi
+
+- [ ] Server "rogue" bukan server cadangan resmi (konfirmasi pemilik).
+- [ ] Pengujian aktif dilakukan di segmen lab atau jendela yang disetujui.
+- [ ] Dampak dijelaskan: siapa yang bisa dialihkan, ke mana, dan prasyarat akses fisik/WiFi.
+
+## Kesalahan umum
+
+- Lupa mematikan dnsmasq lab dan ikut menjawab klien lain.
+- Menganggap snooping aktif hanya karena perintah global ada, padahal VLAN-nya tidak diaktifkan (`ip dhcp snooping vlan <id>`).
+- Mengabaikan IPv6: klien dual-stack bisa menerima RA palsu walaupun DHCPv4 terlindungi.
+
+## Perbaikan
+
+- Cisco: `ip dhcp snooping`, `ip dhcp snooping vlan <id>`, `ip dhcp snooping trust` hanya di uplink, `ip dhcp snooping limit rate <n>` di port akses, lalu `ip arp inspection vlan <id>` dan `ip verify source`.
+- MikroTik: `/interface bridge set <br> dhcp-snooping=yes`, tandai uplink `trusted=yes`, aktifkan `/ip dhcp-server alert` untuk deteksi.
+- IPv6: RA guard di switch atau matikan IPv6 di segmen yang tidak membutuhkannya.
+
+## English summary
+
+Check that only trusted uplinks may answer DHCP, that DAI/source guard rely on snooping bindings, and that IPv6 RA guard exists. Run rogue DHCP and starvation tests only in an isolated lab.
+
+## Sumber
+
+- Dokumentasi Cisco "DHCP Snooping" dan "Dynamic ARP Inspection".
+- Dokumentasi MikroTik "Bridge — DHCP Snooping and Option 82" dan "DHCP server alert".

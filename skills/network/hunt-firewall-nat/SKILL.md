@@ -1,0 +1,64 @@
+---
+name: hunt-firewall-nat
+description: Audit firewall dan NAT yang berizin — urutan aturan, default policy, port forward (dst-nat) yang mengekspos layanan internal, UPnP, hairpin NAT, IPv6 yang tidak difilter, dan egress. Pakai saat membandingkan kebijakan yang diinginkan dengan yang benar-benar berlaku di router/firewall.
+license: MIT
+metadata:
+  author: Emil Rahmat
+  category: network
+  version: "0.1"
+---
+
+# Audit Firewall & NAT
+
+## Konteks
+
+NAT bukan firewall. Banyak jaringan merasa aman karena IPv4 di-NAT, padahal ada port forward lama, UPnP yang membuka port otomatis, atau IPv6 global tanpa filter. Tujuan audit ini: menyusun kebijakan yang *diinginkan*, lalu membuktikan perbedaannya dengan yang *berlaku*.
+
+## Pemeriksaan
+
+1. **Kebijakan tertulis.** Buat matriks zona (WAN, LAN, tamu, IoT, server, manajemen, VPN) → izin yang diinginkan.
+2. **Review aturan** (read-only):
+   - MikroTik: `/ip firewall filter print stats`, `/ip firewall nat print detail`, `/ipv6 firewall filter print`, `/ip upnp print`, `/ip firewall address-list print`.
+   - Linux: `sudo nft list ruleset` atau `sudo iptables-save` dan `sudo ip6tables-save`.
+   - Perhatikan: aturan `accept` yang terlalu luas di atas `drop`, chain tanpa drop akhir, aturan dengan counter nol (mati) atau counter besar yang tak terduga, `dst-nat` ke host internal yang sudah tidak dipakai.
+3. **Verifikasi dari luar** (titik pandang yang diizinkan, catat IP pemindai):
+   - `nmap -Pn -sS -p- --reason <ip-wan>` dan `nmap -Pn -sU --top-ports 50 <ip-wan>`.
+   - IPv6: `nmap -6 -Pn -sS --top-ports 1000 <ip6-host-internal>` — host LAN dengan alamat global bisa langsung terjangkau bila tidak ada filter forward IPv6.
+4. **UPnP:** `/ip upnp print` atau `upnpc -l` dari LAN; port mapping yang dibuat perangkat IoT/konsol sering membuka layanan ke internet tanpa disadari.
+5. **Egress:** dari zona IoT/tamu, uji keluarnya trafik ke listener yang kamu kontrol pada beberapa port (mis. 22, 53, 443, 8080). Egress tanpa batas memudahkan C2 dan exfiltrasi.
+6. **Hairpin NAT:** pastikan aturan hairpin tidak membuat layanan internal terlihat berasal dari router sehingga melewati ACL berbasis IP sumber.
+
+## Bukti minimal
+
+- Matriks diinginkan vs aktual.
+- Nomor/komentar aturan yang menyebabkan eksposur.
+- Output scan dari luar beserta waktu dan IP sumber.
+
+## Gate validasi
+
+- [ ] Eksposur terbukti dari zona yang relevan, bukan dari LAN tepercaya.
+- [ ] Layanan yang terekspos memang bukan layanan publik yang disengaja.
+- [ ] Scan dilakukan dengan rate wajar dan dalam jendela yang disetujui.
+
+## Kesalahan umum
+
+- Memindai IP WAN yang ternyata CGNAT/ISP, bukan milik pemberi izin.
+- Lupa IPv6 sama sekali.
+- Menganggap `filtered` sama dengan aman tanpa memeriksa aturan untuk sumber tertentu.
+
+## Perbaikan
+
+- Default deny di chain input dan forward; izinkan established/related lalu buka per kebutuhan.
+- Hapus `dst-nat` yang tidak dipakai; batasi sumber untuk port forward administratif atau ganti dengan VPN.
+- Matikan UPnP atau batasi ke interface tertentu.
+- Terapkan filter forward IPv6 setara IPv4.
+- Batasi egress dari zona IoT/tamu ke port dan tujuan yang diperlukan.
+
+## English summary
+
+Build an intended zone matrix, review filter/NAT/IPv6/UPnP rules read-only, verify from an authorized external vantage point, and report the specific rules causing exposure. NAT is not a firewall; never forget IPv6.
+
+## Sumber
+
+- Dokumentasi MikroTik "Building Your First Firewall" dan "NAT".
+- Dokumentasi nftables/iptables.
