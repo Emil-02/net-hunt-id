@@ -70,7 +70,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Out scope : {len(parsed.out_scope)} aturan")
             for item in parsed.out_scope:
                 print(f"  - {item}")
-            return 0
+            for item in parsed.invalid:
+                print(f"  ! out-of-scope tidak terbaca (semua aset ditolak): {item}", file=sys.stderr)
+            for item in parsed.warnings:
+                print(f"  ? in-scope tidak terbaca (diabaikan): {item}", file=sys.stderr)
+            return 1 if parsed.invalid else 0
         allowed, reason = parsed.verdict(args.asset)
         print(f"{'IN-SCOPE' if allowed else 'OUT-OF-SCOPE'}: {args.asset} — {reason}")
         return 0 if allowed else 1

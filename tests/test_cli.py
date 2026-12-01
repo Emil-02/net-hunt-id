@@ -34,3 +34,21 @@ def test_report_sanitizes_output(tmp_path: Path):
     content = out.read_text(encoding="utf-8")
     assert "[email-redacted]" in content
     assert "[REDACTED]" in content
+
+
+def test_scope_show_flags_unreadable_out_of_scope(tmp_path: Path, capsys):
+    scope = tmp_path / "scope.md"
+    scope.write_text("## In scope\n- *.example.com\n\n## Out of scope\n- ???\n", encoding="utf-8")
+    assert main(["scope", "show", str(scope)]) == 1
+    assert "tidak terbaca" in capsys.readouterr().err
+    assert main(["scope", "check", "api.example.com", str(scope)]) == 1
+
+
+def test_template_scope_parses_cleanly():
+    from nh.engagement import template_dir
+    from nh.scope import parse_scope
+
+    parsed = parse_scope((template_dir() / "scope.md").read_text(encoding="utf-8"))
+    assert parsed.invalid == () and parsed.warnings == ()
+    assert parsed.verdict("192.168.88.10")[0]
+    assert not parsed.verdict("10.1.2.3")[0]
