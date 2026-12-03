@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/Emil-02/net-hunt-id/actions/workflows/ci.yml/badge.svg)](https://github.com/Emil-02/net-hunt-id/actions/workflows/ci.yml)
 
-**Status:** v0.2 — 15 skill (4 metodologi, 7 jaringan, 4 web), 5 slash command, dan CLI `nh`. Lihat [katalog skill](docs/skills.md), [CHANGELOG](CHANGELOG.md), dan [contoh engagement lab CHR](examples/lab-chr-01/README.md) yang diuji end-to-end, serta [lab L2 VLAN/DHCP](examples/lab-l2/README.md).
+**Status:** v0.2 — 15 skill (4 metodologi, 7 jaringan, 4 web), 5 slash command, dan CLI `nh`. Lihat [katalog skill](docs/skills.md), [CHANGELOG](CHANGELOG.md), dan [contoh engagement lab CHR](examples/lab-chr-01/README.md) yang diuji end-to-end, [lab L2 VLAN/DHCP](examples/lab-l2/README.md), serta [hasil uji dengan Codex CLI](docs/agent-testing.md).
 
 ## Kenapa ini ada
 
@@ -51,6 +51,8 @@ bash scripts/install.sh --target all
 | Codex CLI | `~/.agents/skills/` | `agents` |
 
 Slash command (`/nh-engage`, `/nh-scope-check`, `/nh-preflight`, `/nh-triage`, `/nh-report`) hanya untuk Claude Code. Skill dimuat otomatis berdasarkan topik — cukup jelaskan apa yang sedang diuji.
+
+`nh init` membuat `CLAUDE.md` (Claude Code) dan `AGENTS.md` (Codex CLI, OpenCode) berisi aturan engagement. Agen menjalankan perintah lewat `bash -lc`, jadi pastikan `~/.local/bin` ada di PATH shell login bash agar `nh` bisa dipanggil langsung.
 
 ## Pemakaian cepat
 

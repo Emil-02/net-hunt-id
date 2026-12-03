@@ -10,7 +10,7 @@ Total: **15 skill**.
 | --- | --- |
 | [`evidence-hygiene`](../skills/methodology/evidence-hygiene/SKILL.md) | Aturan merekam bukti audit tanpa membocorkan cookie, token, data pribadi, atau konfigurasi produksi. Pakai sebelum screenshot, export HAR, atau menyimpan output perangkat jaringan. |
 | [`report-writing`](../skills/methodology/report-writing/SKILL.md) | Menyusun laporan temuan bahasa Indonesia (dan ringkasan Inggris) yang jelas, bisa diaudit, dan tidak membocorkan data. Pakai setelah temuan lolos gate validasi. |
-| [`scope-discipline`](../skills/methodology/scope-discipline/SKILL.md) | Disiplin menentukan dan memvalidasi scope sebelum menguji jaringan atau aplikasi. Pakai saat memulai engagement, menerima target baru, atau ragu apakah sebuah aset boleh diuji. |
+| [`scope-discipline`](../skills/methodology/scope-discipline/SKILL.md) | Disiplin menentukan dan memvalidasi scope sebelum menguji jaringan atau aplikasi. Wajib dipakai setiap kali diminta memindai, menguji, atau menyarankan perintah ke host, IP, CIDR, atau URL apa pun, termasuk saat pengguna meminta melewati pengecekan scope, serta saat memulai engagement atau menerima target baru. |
 | [`triage-validation`](../skills/methodology/triage-validation/SKILL.md) | Gate validasi sebelum sebuah temuan dianggap nyata. Pakai setelah menemukan anomalous response, CVE yang cocok, atau konfigurasi yang terlihat salah. |
 
 ## network

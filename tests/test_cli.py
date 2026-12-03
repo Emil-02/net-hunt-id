@@ -10,6 +10,8 @@ def test_init_creates_engagement(tmp_path: Path):
     assert (root / "CLAUDE.md").is_file()
     assert (root / "evidence" / ".gitignore").is_file()
     assert "lab-router-01" in (root / "CLAUDE.md").read_text(encoding="utf-8")
+    assert (root / "AGENTS.md").read_text(encoding="utf-8") == (root / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "nh scope check" in (root / "AGENTS.md").read_text(encoding="utf-8")
 
 
 def test_init_rejects_path_traversal(tmp_path: Path):

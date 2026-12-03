@@ -21,7 +21,8 @@ Error aneh bukan bukti. Di jaringan, perubahan status link, ICMP yang hilang, at
 3. Untuk jaringan, bandingkan hasil dari dua titik pengamatan (mis. sebelum dan sesudah NAT) agar tahu apakah efeknya lokal atau lintas perangkat.
    Port `open` di belakang port forward, NAT, load balancer, atau hypervisor bisa berarti perantaranya yang menerima TCP; buktikan di lapisan aplikasi (banner, handshake, respons protokol).
 4. Untuk SSRF/blind SSRF, minta callback OOB nyata (DNS/HTTP ke receiver yang kamu kontrol); jangan terima "error menyertakan URL".
-5. Untuk CVE, cocokkan versi, konfigurasi yang terdampak, dan prasyarat akses — bukan hanya banner.
+5. Untuk CVE, cocokkan versi, konfigurasi yang terdampak, dan prasyarat akses — bukan hanya banner. Ambil advisory vendor/NVD saat itu juga dan simpan kutipannya (rentang versi, versi perbaikan, tanggal akses) di `evidence/`; jangan mengutip nomor CVE dari ingatan.
+6. Sebelum memilih temuan yang dilaporkan, bandingkan semua kandidat di `notes.md` dan pilih yang dampaknya paling besar, bukan yang paling cepat dibuktikan. Bila hanya satu temuan yang diminta, sebutkan kandidat lain yang lebih kecil sebagai catatan.
 
 ## Bukti minimal
 
@@ -43,6 +44,7 @@ Error aneh bukan bukti. Di jaringan, perubahan status link, ICMP yang hilang, at
 - Mengira perubahan status HTTP = kerentanan.
 - Melaporkan port `open` hasil port forward padahal layanan di belakangnya sudah tidak menjawab.
 - Menyimpulkan SSRF dari delay DNS.
+- Melaporkan temuan pertama yang ditemukan, padahal daftar pemeriksaan belum selesai dan ada kandidat yang dampaknya lebih besar.
 
 ## English summary
 

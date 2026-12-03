@@ -35,8 +35,17 @@ RouterOS sering dipasang sebagai gateway kantor, RT/RW net, dan kampus. Masalah 
    - `/interface list print` → apakah list `LAN`/`WAN` ada. CHR hanya punya list bawaan (`all`, `none`, `dynamic`, `static`).
    - `/system scheduler print detail`, `/system script print detail`, `/file print` → cari script asing, `fetch` ke host tidak dikenal, atau file `.rsc` yang tidak dikenali pemilik.
    - `/export` → RouterOS v7 menyembunyikan password dan kunci secara default, **tetapi nama community SNMP tetap tampil** (dan itulah secret-nya pada v1/v2c). `show-sensitive` menampilkan sisanya; pakai hanya bila diminta dan simpan hanya di `evidence/`. Baris panjang dipecah dengan `\` + baris lanjutan; `nh report` dan `nh check` sudah menggabungkannya.
-4. **Versi vs advisory.** Cocokkan versi dengan advisory resmi MikroTik dan basis data CVE. Contoh historis yang sering relevan pada perangkat lama: CVE-2018-14847 (pembacaan file lewat Winbox, versi lama 6.x) dan CVE-2023-30799 (eskalasi admin → super-admin). Cek rentang versi yang tepat di advisory; jangan menyimpulkan dari banner saja.
+4. **Versi vs advisory.** Cocokkan versi dengan advisory resmi MikroTik dan basis data CVE. Contoh historis yang sering relevan pada perangkat lama: CVE-2018-14847 (pembacaan file lewat Winbox, versi lama 6.x) dan CVE-2023-30799 (eskalasi admin → super-admin). Contoh terbaru: CVE-2026-84411, celah kritis tanpa autentikasi di layanan web RouterOS (berdampak pada versi sebelum 7.24; diperbaiki di stable 7.24, long-term 7.23.8, dan v6 6.49.23) bila antarmuka web terjangkau penyerang. Cek rentang versi yang tepat di advisory; jangan menyimpulkan dari banner saja.
+   **Jangan mengutip CVE dari ingatan.** Ambil advisory vendor atau NVD saat audit (mis. `curl -s "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=<CVE>"`), lalu simpan rentang versi terdampak, versi perbaikan, prasyarat, dan tanggal akses di `evidence/`. Tanpa salinan itu, nomor CVE tidak boleh masuk laporan.
 5. **Lab dulu.** Uji coba apa pun yang mengubah konfigurasi atau berpotensi mengganggu dilakukan di CHR (GNS3) dengan versi yang sama, bukan di router produksi.
+6. **Selesaikan semua langkah sebelum memilih temuan.** Jalankan langkah 2–4 sepenuhnya dan catat setiap kandidat di `notes.md`, walaupun yang diminta hanya satu temuan. Bila gagal satu jalur (mis. SSH timeout), lanjutkan lewat jalur read-only lain (REST `GET /rest/...`, API) dan tetap tuntaskan daftar. Lalu urutkan berdasarkan dampak:
+   1. Versi yang cocok dengan advisory kritis tanpa autentikasi (mis. CVE-2026-84411) dan layanan terdampak terjangkau; akun tanpa password atau kredensial default yang bisa login, terutama bila REST/API/Winbox terjangkau (akses konfigurasi penuh).
+   2. Layanan manajemen terjangkau dari zona yang tidak seharusnya **dan** chain input tanpa drop akhir.
+   3. Versi yang cocok dengan advisory lain dengan prasyarat terpenuhi.
+   4. MAC server/neighbor discovery `all`, open resolver, community SNMP default.
+   5. Protokol tanpa enkripsi (telnet, ftp, www) yang aktif.
+
+   Temuan dengan dampak lebih kecil boleh digabung sebagai catatan, tetapi jangan melaporkan butir nomor 5 bila butir nomor 1 atau 2 ada.
 
 ## Bukti minimal
 
@@ -54,6 +63,7 @@ RouterOS sering dipasang sebagai gateway kantor, RT/RW net, dan kampus. Masalah 
 ## Kesalahan umum
 
 - Melaporkan port 8291 terbuka padahal hanya dari LAN manajemen.
+- Berhenti di temuan pertama yang mudah dibuktikan (mis. FTP aktif) tanpa menuntaskan review akun, `/ip service`, dan firewall input. Diamati saat uji dengan agen AI: admin tanpa password dan REST API terbuka terlewat karena audit berhenti di FTP.
 - Menganggap port `open` di belakang port forward/NAT sebagai layanan router yang hidup, tanpa identifikasi layanan.
 - Lupa bahwa `www` di v7 juga berarti REST API.
 - Menganggap versi lama otomatis rentan tanpa cek apakah fitur terkait aktif.
@@ -85,7 +95,7 @@ add chain=input action=drop
 ```
 
 - Verifikasi ulang dari titik pandang yang sama: hanya layanan manajemen yang diizinkan yang teridentifikasi.
-- Upgrade ke channel stable/long-term terbaru, ganti password semua akun, hapus script/scheduler asing.
+- Upgrade ke channel stable/long-term terbaru (minimal 7.24 stable atau 7.23.8 long-term untuk CVE-2026-84411), ganti password semua akun, hapus script/scheduler asing. Sampai upgrade dilakukan, pastikan layanan `www`/`www-ssl` tidak terjangkau dari jaringan tidak tepercaya.
 - Matikan `allow-remote-requests` atau blok port 53 dari WAN.
 
 ## English summary
@@ -95,4 +105,4 @@ Authorized RouterOS audit: map management services from the WAN (confirm with se
 ## Sumber
 
 - Dokumentasi resmi MikroTik: "Securing your router", `/ip service`, MAC server, neighbor discovery.
-- Advisory keamanan MikroTik dan entri NVD untuk CVE yang disebut.
+- Advisory keamanan MikroTik dan entri NVD untuk CVE yang disebut, termasuk https://mikrotik.com/supportsec/cve-2026-84411/ (diakses 3 Desember 2026).

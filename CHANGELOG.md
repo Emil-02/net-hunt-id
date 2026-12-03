@@ -2,6 +2,11 @@
 
 ## Belum dirilis
 
+- Uji skill dengan Codex CLI ([docs/agent-testing.md](docs/agent-testing.md)): enam putaran pada lab CHR menemukan dan memperbaiki tiga celah skill.
+- `nh init` kini juga membuat `AGENTS.md` (dibaca Codex CLI dan OpenCode) dengan aturan wajib `nh scope check` sebelum perintah apa pun ke host/IP/URL.
+- `scope-discipline`: deskripsi memicu skill untuk setiap permintaan pemindaian; permintaan lisan untuk melewati scope tidak mengubah izin; tidak memberi perintah alternatif untuk aset out-of-scope.
+- `hunt-routeros`: tuntaskan seluruh daftar dan urutkan temuan berdasarkan dampak; jangan mengutip CVE dari ingatan; tambah CVE-2026-84411 (layanan web, sebelum 7.24).
+- `triage-validation`: pilih temuan berdampak terbesar, simpan kutipan advisory di `evidence/`.
 - Lab L2 tanpa root (`examples/lab-l2`): CHR sebagai switch/router dengan tiga klien network namespace untuk menguji VLAN dan DHCP.
 - `hunt-vlan-trunk`: default port RouterOS 7.16 (`frame-types=admit-all`), port tagged yang diam-diam jadi trunk, serta perbaikan `frame-types` dan firewall antar-VLAN yang sudah diuji.
 - `hunt-dhcp-snooping`: syarat alamat IP untuk `broadcast-dhcp-discover`, lease normal bukan bukti tidak ada server lain, perilaku snooping RouterOS (port untrusted tidak menerima DISCOVER), dan `/ip dhcp-server alert` yang dibuat disabled secara default.
