@@ -100,6 +100,10 @@ docs/skills.md                      # katalog (dibuat oleh `nh skills list --mar
 | `iot-flow-ids-lab` (private) | Testbed GNS3 + tangkapan trafik untuk verifikasi |
 | [`jaga`](https://github.com/Emil-02/jaga), [`leakboy`](https://github.com/Emil-02/leakboy), [`sensor`](https://github.com/Emil-02/sensor) | Preflight secret/PII sebelum apa pun di-commit |
 
+## Kontribusi
+
+Bantuan paling dibutuhkan: **menguji skill dengan agen AI** (terutama Claude Code) dan **menguji skill web** di aplikasi latihan lokal, lalu melaporkan hasilnya lewat template issue *Laporan uji skill*. Lihat [CONTRIBUTING.md](CONTRIBUTING.md) dan issue berlabel [`help wanted`](https://github.com/Emil-02/net-hunt-id/labels/help%20wanted).
+
 ## Izin & etika
 
 Gunakan **hanya** pada aset yang kamu miliki atau punya izin tertulis. Tidak untuk target orang lain, tidak untuk eksploitasi tanpa izin, tidak untuk menyimpan kredensial korban. Baca [`SECURITY.md`](SECURITY.md).

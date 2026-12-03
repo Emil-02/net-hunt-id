@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- Panduan kontribusi (`CONTRIBUTING.md`), template issue (laporan uji skill, bug, usulan skill), dan template PR.
 - Uji skill dengan Codex CLI ([docs/agent-testing.md](docs/agent-testing.md)): enam putaran pada lab CHR menemukan dan memperbaiki tiga celah skill.
 - `nh init` kini juga membuat `AGENTS.md` (dibaca Codex CLI dan OpenCode) dengan aturan wajib `nh scope check` sebelum perintah apa pun ke host/IP/URL.
 - `scope-discipline`: deskripsi memicu skill untuk setiap permintaan pemindaian; permintaan lisan untuk melewati scope tidak mengubah izin; tidak memberi perintah alternatif untuk aset out-of-scope.

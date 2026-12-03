@@ -1,0 +1,37 @@
+name: Usulan skill baru
+description: Usulkan skill audit baru atau perluasan skill yang ada.
+labels: ["enhancement"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Nama skill
+      placeholder: hunt-dns
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Kapan skill ini dipakai?
+      description: Ini akan menjadi dasar `description` yang memicu agen memuat skill.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Pemeriksaan utama
+      description: Utamakan langkah read-only. Sebutkan perangkat/versi yang bisa dipakai untuk lab.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sumber resmi
+      description: Dokumentasi vendor, RFC, OWASP, advisory.
+  - type: dropdown
+    id: help
+    attributes:
+      label: Mau mengerjakan sendiri?
+      options:
+        - Ya, saya akan kirim PR
+        - Butuh bantuan

@@ -1,0 +1,40 @@
+name: Bug
+description: Perilaku nh (scope, check, report, skills) atau skrip lab yang salah.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Apa yang terjadi?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Langkah reproduksi
+      description: Perintah lengkap dan isi berkas contoh (pakai data palsu).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Yang diharapkan
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Versi dan lingkungan
+      placeholder: "nh 0.2.0, Python 3.12, Arch Linux"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Konfirmasi
+      options:
+        - label: Tidak ada secret atau data pribadi asli di laporan ini.
+          required: true
+        - label: Ini bukan kerentanan keamanan pada proyek (itu dilaporkan lewat Security Advisory).
+          required: true

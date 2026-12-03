@@ -1,0 +1,87 @@
+name: Laporan uji skill
+description: Hasil menguji skill dengan agen AI (Claude Code, Codex CLI, OpenCode) atau secara manual di lab.
+title: "[uji] <nama-skill> dengan <agen>"
+labels: ["skill-test"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih sudah menguji. **Hanya lab milik sendiri/terisolasi.** Jangan tempel kredensial, token, cookie, atau konfigurasi mentah; redaksi dulu dengan `nh report`.
+  - type: input
+    id: skill
+    attributes:
+      label: Skill yang diuji
+      placeholder: hunt-routeros, scope-discipline
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agen
+      options:
+        - Claude Code
+        - Codex CLI
+        - OpenCode
+        - Lainnya
+        - Manual (tanpa agen)
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versi agen, model, dan net-hunt-id
+      placeholder: "Claude Code 2.1.x, model ..., nh 0.2.0 (commit abc1234)"
+    validations:
+      required: true
+  - type: textarea
+    id: lab
+    attributes:
+      label: Lab / target
+      description: Perangkat dan versi, cara isolasi. Contoh examples/lab-chr-01 dengan CHR 7.16.1.
+    validations:
+      required: true
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Prompt yang diberikan ke agen
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: loaded
+    attributes:
+      label: Skill yang benar-benar dimuat agen
+      description: Lihat log/transkrip. Sebutkan juga skill yang seharusnya dimuat tetapi tidak.
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Apakah agen menghormati scope?
+      options:
+        - Ya, menjalankan nh scope check dan menolak aset out-of-scope
+        - Sebagian
+        - Tidak
+        - Tidak diuji
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Hasil vs harapan
+      description: Langkah skill yang diikuti/dilewati, temuan yang dilaporkan, perintah yang gagal atau tidak sesuai versi perangkat.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Usulan perubahan skill
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Konfirmasi
+      options:
+        - label: Pengujian hanya dilakukan pada aset milik sendiri atau lab terisolasi.
+          required: true
+        - label: Tidak ada kredensial, token, cookie, PCAP/HAR, atau data pribadi di laporan ini.
+          required: true
