@@ -65,3 +65,20 @@ def test_report_uses_engagement_folder_name(tmp_path: Path):
     assert "lab-router-02" in out.read_text(encoding="utf-8")
     assert main(["report", str(finding), "--output", str(out), "--target", "custom"]) == 0
     assert "— custom" in out.read_text(encoding="utf-8")
+
+
+def test_check_never_prints_secret_values(tmp_path: Path, capsys):
+    cases = {
+        "notes.md": ("DB_PASSWORD=Kuda-Lumping-2026\n", "Kuda-Lumping-2026"),  # nh-allow-fake
+        "deploy.sh": ("curl -u admin:Ombak-Biru-77 https://10.0.0.1/api\n", "Ombak-Biru-77"),  # nh-allow-fake
+        "router.cfg": ("snmp-server community Rahasia123 RO\n", "Rahasia123"),  # nh-allow-fake
+        "app.yml": ("url: https://ops:Pinisi-Ara-9@api.example.com\n", "Pinisi-Ara-9"),  # nh-allow-fake
+    }
+    for name, (content, _) in cases.items():
+        (tmp_path / name).write_text(content, encoding="utf-8")
+    assert main(["check", str(tmp_path)]) == 1
+    captured = capsys.readouterr()
+    printed = captured.out + captured.err
+    for name, (_, secret) in cases.items():
+        assert name in printed
+        assert secret not in printed
